@@ -9,6 +9,7 @@ from .models import SearchResult
 
 ENDPOINT = "https://learn.microsoft.com/api/mcp"
 TOOL = "microsoft_docs_search"
+FETCH_TOOL = "microsoft_docs_fetch"
 
 
 class LearnUnavailable(Exception):
@@ -43,5 +44,21 @@ class Learn:
                     if rows and not hits:
                         raise ValueError("Unrecognized citation format")
                     return hits
+        except Exception as exc:
+            raise LearnUnavailable from exc
+
+    async def fetch(self, url: str) -> str:
+        """Fetch one Microsoft Learn page as markdown. Only https://learn.microsoft.com URLs are ever requested."""
+        parsed = urlparse(url)
+        if parsed.scheme != "https" or parsed.hostname != "learn.microsoft.com":
+            raise ValueError("only https://learn.microsoft.com pages can be fetched")
+        try:
+            async with asyncio.timeout(25), streamablehttp_client(ENDPOINT) as (reader, writer, _):
+                async with ClientSession(reader, writer) as session:
+                    await session.initialize()
+                    result = await session.call_tool(FETCH_TOOL, {"url": url})
+                    if result.isError:
+                        raise ValueError("Fetch failed")
+                    return "\n".join(part.text for part in result.content if part.type == "text")
         except Exception as exc:
             raise LearnUnavailable from exc

@@ -27,6 +27,8 @@ def build_workflow(reasoner: ReasoningEngine, rag: RagService, mcp: McpRegistry,
             results += await mcp.search(d.query, mcp_sources, state["user_id"])
         except LearnUnavailable:
             warnings.append("Microsoft Learn is unavailable. Live results could not be retrieved.")
+        degraded = {note for r in results for note in r.metadata.get("degraded", [])}
+        warnings += sorted(degraded)
         merged = merge_top_ten(results)
         return {"results": merged, "warnings": warnings, "retrieval_confidence": retrieval_confidence(merged, rag_sources + mcp_sources)}
     graph = StateGraph(State)

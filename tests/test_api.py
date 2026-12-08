@@ -21,3 +21,22 @@ def test_hybrid_preserves_local_results_on_outage(monkeypatch):
         payload = client.post("/v1/search", json={"query":"Python BlobClient and latest service limits", "user_id":"public"}).json()
         assert payload["decision"]["route"] == "HYBRID"
         assert payload["results"] and payload["warnings"]
+
+
+def test_search_serves_top5_hybrid_rerank_with_score_provenance():
+    with TestClient(app) as client:
+        health = client.get("/health").json()
+        assert health["retrieval"]["dense_ready"] and health["retrieval"]["strategy"] == "hybrid_rerank"
+        payload = client.post("/v1/search", json={"query": "Take a read-only point-in-time copy of a blob", "user_id": "public"}).json()
+        titles = [h["title"] for h in payload["results"]]
+        assert len(titles) == 5 and "BlobClient.create_snapshot" in titles[:2]
+        top = payload["results"][0]
+        assert top["retrieval_method"] == "hybrid_rerank" and "rerank_score" in top["metadata"] and "rrf" in top["metadata"]
+
+
+def test_api_survives_vector_index_outage(monkeypatch):
+    from adaptive_router.main import retriever
+    with TestClient(app) as client:
+        monkeypatch.setattr(retriever, "dense_ready", False)
+        payload = client.post("/v1/search", json={"query": "upload_blob", "user_id": "public"}).json()
+        assert payload["results"] and any("vector index unavailable" in w for w in payload["warnings"])
