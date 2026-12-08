@@ -16,6 +16,14 @@ class Settings(BaseSettings):
     retrieval_strategy: str = "hybrid_rerank"  # bm25 | dense | hybrid | hybrid_rerank
     retrieval_pool: int = 20  # candidates per retriever and size of the merged set sent to the reranker
     retrieval_top_k: int = 5  # results returned to API callers
+    # --- agents (Phase 2) ---
+    ollama_base_url: str = "http://localhost:11434"
+    ollama_model: str = "qwen3:latest"
+    agents_use_llm: bool = True  # False = experts answer deterministically from retrieval (no LLM calls)
+    gate_timeout_s: float = 20.0
+    expert_timeout_s: float = 60.0
+    gate_none_threshold: float = 0.3  # top gate score below this activates no expert
+    gate_second_threshold: float = 0.5  # runner-up expert is also activated at or above this
 
 
 settings = Settings()

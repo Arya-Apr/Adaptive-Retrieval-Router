@@ -54,6 +54,26 @@ Design choices:
 
 The live adapter initializes an MCP session, discovers the search tool and accepts HTTPS citations from learn.microsoft.com. Within each source, results retain their native rank. The merge uses reciprocal rank to interleave results and deduplicates by URL. The confidence field is a heuristic. All sources contain public documentation.
 
+## Multi-agent orchestration (`POST /v1/ask`)
+
+`/v1/ask` replaces the single routing classifier with a sparse mixture of expert agents. `/v1/search` is unchanged.
+
+1. **Gate.** An LLM scores three experts from 0 to 1 and activates the top one, or the top two when the runner-up scores at least 0.5. If nothing reaches 0.3 (a greeting) no expert runs. If the LLM is unreachable or returns garbage, a heuristic gate (the original regex router plus a comparison cue) takes over and the response says so.
+2. **Experts**, each with its own tool-use loop (at most 4 model calls):
+
+| Expert | Owns | Tools |
+|---|---|---|
+| `sdk` | the Phase 1 hybrid + rerank retrieval | `search_sdk`, `inspect_sdk` (resolves a symbol in the *installed* package and returns its real signature) |
+| `live` | the Microsoft Learn MCP adapter | `search_learn`, `fetch_page` (reads a result page; only result numbers are accepted, never URLs) |
+| `synthesis` | comparison queries only; runs after the other two and merges their evidence | `read_evidence` |
+
+3. **Judge.** Deterministic, no model call. It prefers a confident comparison, otherwise shows each expert's answer under its own label; flags low-confidence answers instead of asserting them; discounts overall confidence when an activated expert failed; and renumbers every `[n]` marker into one global citation list, one entry per distinct URL.
+4. **Fallbacks.** Each expert runs under a timeout and its exceptions are contained. An expert whose LLM call fails still answers from its tools (`degraded`). A comparison whose live half failed returns the SDK half with a warning. If every expert fails, the closest raw keyword-retrieval entries are returned, labelled as such. The endpoint always answers.
+
+Citations are built only from evidence the tools returned; the model writes `[n]` markers, and a marker that names no real evidence is dropped. Every symbol an SDK answer cites is checked against the installed package, and an unverifiable one is removed. Confidence is computed from that evidence, not self-reported by the model. It is an uncalibrated heuristic: the SDK expert's confidence saturates near 1.0 for any plausible hit, so the live expert's (about 0.7 to 0.95) is currently the more informative number.
+
+The agent LLM is local Ollama (`OLLAMA_MODEL`, default `qwen3:latest`). A request takes roughly 12 to 20 seconds on the development laptop's RTX 4060; the gate is about 0.9 seconds of that. Tests use scripted stand-in models and never need Ollama.
+
 ## Evaluation results
 
 Two query sets are used. The **frozen set** is the developer-authored benchmark: 28 hand-labeled routing queries, 12 of which name a target SDK symbol in the 256-entry index. It is never edited, so numbers stay comparable across phases. The **expanded set** (`evaluation/retrieval_cases.json`) adds 108 symbol-lookup queries, authored by the assistant from the indexed docstrings (mostly paraphrases that avoid the symbol's own words), with every target checked against the index. Where several symbols are equally correct (for example `BlobClient.delete_blob` and `ContainerClient.delete_blob`), any of them counts. It is split 65/22/21 into train/val/test with a fixed seed for later fine-tuning work. Because the author of the expanded set also wrote the retrieval system, treat it as a development set, not independent evidence.
@@ -65,6 +85,17 @@ Metrics: *recall@5* is the share of queries with an acceptable target in the top
 | Metric | Queries | Atlas | Baseline |
 |---|---:|---:|---|
 | Correct routing decision | 28 | 24/28 (85.7%) | 12/28 (42.9%), always choose RAG |
+
+### Expert selection (Phase 2)
+
+`evaluation/routing_cases.json` labels every query with the experts that should handle it (`sdk`, `live`, `both` = `{sdk, live}` without a comparison, `synthesis` for comparisons, `none`). The 28 frozen queries keep the developer's routes (I added the expert labels; the six HYBRID queries were split into four comparisons and two non-comparisons). The remaining 200 are train/val/test cases: the 108 SDK-lookup queries plus 92 written for the other classes. A case is correct only if the gate's *selected set* equals the gold set. *Route-equiv.* maps a selection back to NONE/RAG/MCP/HYBRID so it can be compared with the old router's 24/28.
+
+| Gate | Frozen 28 exact | Frozen 28 route-equiv. | Val 41 exact | Test 39 exact | All 228 macro-accuracy | Experts selected |
+|---|---:|---:|---:|---:|---:|---:|
+| Heuristic (the old router, mapped) | 24/28 (0.857) | 24/28 | 0.732 | 0.846 | 0.666 | 1.07 |
+| LLM-prompted (`qwen3:latest`) | 25/28 (0.893) | 27/28 | 0.878 | 0.692 | 0.858 | 1.14 |
+
+Macro-accuracy averages the five classes, because the set is 47% SDK queries. The two gates fail differently. The heuristic gate is near-perfect on SDK queries (0.98) because it defaults to RAG, but gets only half the live-docs queries and 3 of 16 greetings. The LLM gate handles live (0.94), both (1.0) and none (1.0) well, but misreads abstractly worded SDK questions as documentation questions (sdk 0.76) and mistakes comparisons for "needs both" (synthesis 0.59; 1 of 6 on test). On the SDK-heavy test split that makes it *worse* than the heuristic. No prompt tuning was done after seeing errors, so these are first-attempt numbers. Phase 3 replaces this gate with a fine-tuned model trained on the train split. The sparsity is real: on average 1.14 experts are selected and 1.31 run, against 3 if all were always activated. Several `sdk` labels are inherently ambiguous because they are paraphrases that never say "SDK" (for example, "Rule describing how long deleted data is kept").
 
 ### Retrieval by strategy
 

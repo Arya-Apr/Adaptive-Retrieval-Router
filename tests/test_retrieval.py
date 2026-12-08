@@ -1,40 +1,12 @@
 import json
 from pathlib import Path
 
-import numpy as np
 import pytest
 
 from adaptive_router.catalog import Catalog
 from adaptive_router.retrieval import STRATEGIES, HybridRetriever
 from adaptive_router.retrieval.vector_store import Doc, VectorStore, fingerprint
-
-
-class FakeEmbedder:
-    """Deterministic bag-of-words embedder: no model download, similar words give similar vectors."""
-    model_name = "fake-v1"
-
-    def _vec(self, text):
-        v = np.zeros(64)
-        for w in text.lower().split():
-            v[hash(w) % 64] += 1
-        n = np.linalg.norm(v)
-        return v / n if n else v
-
-    def embed_documents(self, texts):
-        return np.stack([self._vec(t) for t in texts])
-
-    def embed_query(self, q):
-        return self._vec(q)
-
-
-class FakeReranker:
-    model_name = "fake-rerank"
-    fail = False
-
-    def score(self, query, docs):
-        if self.fail:
-            raise RuntimeError("boom")
-        return [float(sum(w in d.lower() for w in query.lower().split())) for d in docs]
+from helpers import FakeEmbedder, FakeReranker
 
 
 @pytest.fixture(scope="module")

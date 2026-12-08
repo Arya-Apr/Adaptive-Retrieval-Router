@@ -7,15 +7,19 @@
 
 ## ▶ RESUME HERE
 
-**Phase 1 is done and committed on `phase-1-vector-db`. Phase 2 has not started.**
-Next action: `git checkout -b phase-2-orchestration` (branch from `phase-1-vector-db`), then build the expert-agent layer
-described in the Phase 2 brief: a gating step that scores the experts and activates the top-1/top-2, a SDK Expert
-(wraps `HybridRetriever` in `src/adaptive_router/retrieval/` + a tool that inspects the installed SDK), a Live Docs Expert
-(wraps `learn.py`, can fetch+summarize a page), a Synthesis Expert (comparison queries only), a judge/aggregator with
-per-source citations, timeout/error fallbacks, and an expert-selection-accuracy metric in `evaluation/run.py`.
-**Open question to settle first:** the experts need an LLM for their reasoning loops, and none is configured
-(`.env.example` mentions Ollama but nothing uses it). Ask the user which LLM to use (Claude API key vs local Ollama)
-before building the loops. Also: Phase 3 needs a GPU confirmation from the user (an RTX 4060 8 GB is present).
+**Phases 1 and 2 are done and pushed (`phase-1-vector-db`, `phase-2-orchestration`). Phase 3 has not started.**
+Next action: `git checkout -b phase-3-finetuning` (branch from `phase-2-orchestration`), then:
+(a) install a CUDA build of PyTorch into `.venv` (currently CPU-only torch 2.15.0; user approved the RTX 4060 8 GB);
+(b) LoRA-fine-tune a small open model to replace the LLM-prompted gate (`src/adaptive_router/agents/gating.py`, class `Gate`,
+method `llm_scores` returns `{sdk, live, synthesis}` scores; keep that interface so `select_experts` and the orchestrator are
+untouched). Train on `evaluation/routing_cases.json` split=="train", pick checkpoints on "val", report on "test" and on
+"frozen" (28 developer-authored queries, never train on those). Baselines to beat are in the Phase 2 table below
+(LLM gate: test exact 0.692, val 0.878, frozen 25/28, macro 0.858; its weak class is `synthesis`, 0.59);
+(c) contrastively tune `BAAI/bge-small-en-v1.5` on query->symbol pairs from `evaluation/retrieval_cases.json` split=="train"
+(report on val/test and frozen_12; baselines in the Phase 1 table; note changing the embedder changes the Qdrant collection name
+automatically, so the index rebuilds itself);
+(d) report before/after for both. Ollama (`qwen3:latest`, 8B) is running locally and is used by the agents; training will
+compete with it for the 8 GB of VRAM (qwen3 holds ~5.4 GB), so stop/unload it first (`ollama stop qwen3`).
 
 Project in one paragraph: FastAPI + LangGraph backend (`src/adaptive_router/`), Next.js frontend
 (`frontend/`), SQLite FTS5 index (256 entries) over the installed `azure-identity` and
@@ -29,7 +33,7 @@ Project in one paragraph: FastAPI + LangGraph backend (`src/adaptive_router/`), 
 |---|---|---|---|---|
 | 0 | Checkpoint file | done | `phase-1-vector-db` (same commit) | see Phase 1 |
 | 1 | Vector DB + hybrid retrieval + reranking | done | `phase-1-vector-db` | 38c4420 |
-| 2 | Multi-agent orchestration (expert MoE layer) | not started | `phase-2-orchestration` | — |
+| 2 | Multi-agent orchestration (expert MoE layer) | done | `phase-2-orchestration` | PENDING_HASH |
 | 3 | Fine-tuning (gating LoRA + embedding tuning) | not started | `phase-3-finetuning` | — |
 | 4 | Production ML (tracing, Redis cache, regression gate, load test) | not started | `phase-4-production` | — |
 | 5 | Frontend overhaul | not started | `phase-5-frontend` | — |
@@ -117,3 +121,28 @@ strategies. Full tables: README + `evaluation/results.json`.
 ### 2026-12-08 00:50 — USER DECISIONS (durable)
 - Agent LLM for Phase 2 expert loops: **local Ollama** (user choice). Model default in .env.example is llama3.2:3b (weak at tool use: design loops with constrained/JSON output + a deterministic stub for tests).
 - Phase 3 compute: **local RTX 4060 Laptop 8 GB** approved (install a CUDA PyTorch build then; current .venv torch is CPU-only 2.15.0).
+
+### 2026-12-08 01:30 — Phase 2 — built (branch `phase-2-orchestration`, from phase-1)
+- New: `src/adaptive_router/agents/` = `types.py`, `llm.py` (OllamaLLM / StubLLM / DownLLM), `loop.py` (bounded tool loop), `sdk_tools.py` (inspect installed SDK), `experts.py` (SDKExpert, LiveDocsExpert, SynthesisExpert), `gating.py` (LLMGate + HeuristicGate + `select_experts`), `judge.py` (deterministic aggregator), `orchestrator.py` (LangGraph gate -> experts -> synthesis -> judge). `Learn.fetch()` added (https://learn.microsoft.com only). New endpoint `POST /v1/ask`; `/v1/search` unchanged.
+- New eval data: `evaluation/routing_cases.json` (228 cases: frozen 28 with expert labels I added + 108 sdk reused from retrieval set + 92 new; splits train 120 / val 41 / test 39 / frozen 28). `evaluation/expert_eval.py` computes expert-selection accuracy; `run.py --skip-llm` skips the Ollama gate (carries over the previous LLM numbers). Gate scores are cached in `.arr/gate-cache.json`, keyed by model + prompt + query.
+- LLM = local Ollama `qwen3:latest` (user decision). Real end-to-end runs worked (12-20 s per /v1/ask, gate ~0.9 s).
+
+### 2026-12-08 02:10 — Phase 2 — bugs found and how they were resolved
+- RESOLVED: the Live expert never called `fetch_page` on its own (qwen3 answered from search snippets). Fix: prompt says MUST + if the loop ends without a fetch the expert fetches the top result and summarizes the real page (step `fetch_page`/`summarize_page`).
+- RESOLVED: few-shot gate example "hello" equalled a frozen test case (caught by `test_few_shot_examples_do_not_leak_evaluation_queries`). Replaced; LLM-gate eval re-run on the clean prompt (numbers below are post-fix).
+- RESOLVED: synthesis fallback remapped `[n]` against a whitespace-normalized copy of the upstream answer (would not match). Now remaps first, then composes. Empty-model-text now falls back to deterministic mode in SDK/Live experts.
+- RESOLVED: tooling gotcha - writing `\n` through a `python - <<EOF` heredoc produced real newlines inside string literals three times (syntax errors); use the Edit/Write tools for code containing `\n`.
+- OPEN (documented, not fixed): SDK expert confidence saturates ~0.998 (sigmoid of rerank logit), so it is uninformative; needs calibration (e.g. Platt scaling on train-split top-hit correctness). Candidate for Phase 3/4.
+- OPEN (documented): LLM gate confuses `synthesis` with `{sdk,live}` (0.59 all, 1/6 on test) and sends abstract SDK paraphrases to `live` (sdk 0.76). Deliberately NOT prompt-tuned after seeing val/test errors (would contaminate test). Phase 3 fine-tune is the fix.
+- OPEN: measured retrieval latency is load-dependent (hybrid_rerank mean 560 ms idle vs 1278 ms while Ollama was busy).
+
+### 2026-12-08 02:25 — Phase 2 — verification
+- `pytest -q`: 66 passed (was 20). `evaluation/run.py`: routing_correct 24/28, full_rank 9/12 & MRR 0.438, title 7/12 & 0.383 (= baseline); retrieval table identical to Phase 1 (hybrid_rerank frozen 11/12 MRR .660; expanded 108 recall@5 .898 MRR .802).
+- Expert selection (exact set match / route-equiv):
+  | gate | frozen 28 | val 41 | test 39 | all 228 macro |
+  |---|---|---|---|---|
+  | heuristic (old router mapped) | 0.857 (24/28) | 0.732 | 0.846 | 0.666 |
+  | LLM qwen3 | 0.893 (25/28; route-equiv 27/28) | 0.878 | 0.692 | 0.858 |
+  Mean experts selected 1.14, executed 1.31 (of 3).
+- Regression gate: routing and retrieval unchanged; new metric beats old router on frozen and macro, loses on SDK-heavy test exact (flagged in README). PASS -> committing/pushing `phase-2-orchestration`.
+- NEXT: record the commit hash in the table, then start Phase 3 (see RESUME HERE).

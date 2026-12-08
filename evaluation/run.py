@@ -19,11 +19,14 @@ from pathlib import Path
 
 os.environ.setdefault("QDRANT_PATH", ".arr/qdrant-eval")  # embedded Qdrant locks its folder: don't collide with the dev server
 os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
+sys.path.insert(0, str(Path(__file__).parent))
+from expert_eval import evaluate_gates  # noqa: E402
 from adaptive_router.catalog import Catalog, SEARCH, STOP  # noqa: E402
 from adaptive_router.retrieval import STRATEGIES, HybridRetriever  # noqa: E402
 from adaptive_router.routing import AzureRouter  # noqa: E402
 
 folder = Path(__file__).parent
+SKIP_LLM = "--skip-llm" in sys.argv
 STRATEGY_ROWS = ("title_only", *STRATEGIES)
 cases = json.loads((folder / "cases.json").read_text())
 expanded = json.loads((folder / "retrieval_cases.json").read_text())
@@ -113,13 +116,28 @@ for style in sorted({c["style"] for c in expanded}):
     retrieval[f"expanded_style_{style}"] = {s: summarize([c["ranks"][s] for c in expanded if c["style"] == style]) for s in STRATEGY_ROWS}
 latency_ms = {s: dict(mean=round(statistics.mean(v), 1), p95=round(sorted(v)[int(.95 * len(v)) - 1], 1)) for s, v in latency.items()}
 
-out = dict(summary=summary, retrieval=retrieval, latency_ms=latency_ms,
+selection = evaluate_gates(skip_llm=SKIP_LLM)
+previous = json.loads((folder / "results.json").read_text()).get("expert_selection", {}) if (folder / "results.json").exists() else {}
+if "llm" not in selection and "llm" in previous:  # a --skip-llm run must not erase the committed LLM-gate numbers
+    selection["llm"], selection["llm_model"], selection["llm_carried_over"] = previous["llm"], previous.get("llm_model"), True
+    selection["per_case"]["llm"] = previous.get("per_case", {}).get("llm", [])
+
+out = dict(summary=summary, expert_selection=selection, retrieval=retrieval, latency_ms=latency_ms,
            models=dict(embedding=retriever.embedder.model_name, reranker=retriever.reranker.model_name, pool=retriever.pool),
            cases=results, expanded_cases=[dict(query=c["query"], targets=c["targets"], split=c["split"], style=c["style"], ranks=c["ranks"]) for c in expanded])
 (folder / "results.json").write_text(json.dumps(out, indent=2) + "\n")
 retriever.close()
 
 print(json.dumps(summary))
+if selection.get("llm_error"):
+    print("\nLLM gate NOT evaluated:", selection["llm_error"])
+for gname in ("heuristic", "llm"):
+    if gname not in selection:
+        continue
+    print(f"\nexpert selection, {gname} gate" + ("  [carried over from a previous run]" if gname == "llm" and selection.get("llm_carried_over") else ""))
+    print(f"  {'group':16s} {'n':>4s} {'exact':>7s} {'macro':>7s} {'route-eq':>9s} {'avg sel':>8s}")
+    for g, m in selection[gname].items():
+        print(f"  {g:16s} {m['n']:>4d} {m['exact']:>7.3f} {m['macro']:>7.3f} {m['route_equiv_correct']:>5d}/{m['n']:<3d} {m['mean_experts_selected']:>8.2f}")
 for part in ("frozen_12", "expanded_all", "expanded_train", "expanded_val", "expanded_test"):
     print(f"\n{part}  (n={retrieval[part]['bm25']['n']})")
     print(f"  {'strategy':14s} {'recall@5':>9s} {'MRR@10':>8s} {'mean ms':>9s} {'p95 ms':>8s}")

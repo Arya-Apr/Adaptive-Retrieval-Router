@@ -6,6 +6,12 @@ from .learn import Learn
 from fastapi import FastAPI
 from .cache import RouteCache
 from .models import SearchRequest, SearchResponse
+from .agents.experts import LiveDocsExpert, SDKExpert, SynthesisExpert
+from .agents.gating import Gate
+from .agents.llm import OllamaLLM
+from .agents.orchestrator import Orchestrator
+from .agents.types import AskRequest, AskResponse
+from .config import settings
 from .retrieval import HybridRetriever
 from .routing import AzureRouter, cache_key
 from .services import McpRegistry, PermissionChecker, RagService
@@ -13,6 +19,14 @@ from .workflow import build_workflow
 
 catalog = Catalog()
 retriever = HybridRetriever(catalog)
+learn = Learn()
+llm = OllamaLLM()
+orchestrator = Orchestrator(
+    Gate(llm, use_llm=settings.agents_use_llm),
+    {"sdk": SDKExpert(llm, retriever, use_llm=settings.agents_use_llm),
+     "live": LiveDocsExpert(llm, learn, use_llm=settings.agents_use_llm),
+     "synthesis": SynthesisExpert(llm, use_llm=settings.agents_use_llm)},
+    retriever)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -24,12 +38,13 @@ async def lifespan(app: FastAPI):
         await route_cache.redis.aclose()
 
 app = FastAPI(title="Adaptive Retrieval Router", version="0.2.0", lifespan=lifespan)
-workflow = build_workflow(AzureRouter(), retriever, Learn(), PermissionChecker())
+workflow = build_workflow(AzureRouter(), retriever, learn, PermissionChecker())
 route_cache = RouteCache()
 
 
 @app.get("/health")
-async def health(): return {"status": "ok", "indexed_entries": app.state.entries, "retrieval": {"strategy": retriever.strategy, **app.state.retrieval}}
+async def health(): return {"status": "ok", "indexed_entries": app.state.entries, "retrieval": {"strategy": retriever.strategy, **app.state.retrieval},
+            "agents": {"llm": llm.model if settings.agents_use_llm else None}}
 
 
 @app.post("/v1/search", response_model=SearchResponse)
@@ -44,3 +59,9 @@ async def search(request: SearchRequest):
     if not cached: await route_cache.set(key, decision)
     return SearchResponse(request_id=str(uuid.uuid4()), decision=decision,
                           cache_hit=cached is not None, warnings=state["warnings"], retrieval_confidence=state["retrieval_confidence"], results=state["results"])
+
+
+@app.post("/v1/ask", response_model=AskResponse)
+async def ask(request: AskRequest):
+    """Gate -> activated experts -> judge. Always answers: expert failures degrade the response instead of failing it."""
+    return await orchestrator.ask(request.query, request.user_id)
