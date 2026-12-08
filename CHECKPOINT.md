@@ -29,7 +29,7 @@ Project in one paragraph: FastAPI + LangGraph backend (`src/adaptive_router/`), 
 | 2 | Multi-agent orchestration (expert MoE layer) | done | `phase-2-orchestration` | 8ea600f |
 | 3 | Fine-tuning (gating LoRA + embedding tuning) | done | `phase-3-finetuning` | 2f075a3 |
 | 4 | Production ML (tracing, Redis cache, regression gate, load test) | done | `phase-4-production` | 374caa6 |
-| 5 | Frontend overhaul | done | `phase-5-frontend` | PENDING |
+| 5 | Frontend overhaul | done | `phase-5-frontend` | 91077d2 |
 
 Branches are **stacked** (phase N branches from phase N-1) so each phase's diff is reviewable on its own.
 Commit/push policy (from the user): after each phase run full tests + eval; commit + push to the phase
@@ -195,3 +195,6 @@ strategies. Full tables: README + `evaluation/results.json`.
 - Not done / honest limits: no automated frontend tests; no streaming so loading shows elapsed time only; checked in Chrome only; screen-reader behaviour was reasoned about (roles, live region, labels) and not tested with a real screen reader; colour contrast chosen to be AA but not measured with a tool.
 - Backend tests (91) unchanged and still pass; no model or eval code changed in this phase, so eval metrics are unaffected (regression gate on committed results: PASS). Committing/pushing `phase-5-frontend`.
 
+
+### 2026-12-08 07:25 — Phase 5 — shipped
+- Committed 91077d2, pushed to origin/phase-5-frontend. Phase table updated. All phases complete.
