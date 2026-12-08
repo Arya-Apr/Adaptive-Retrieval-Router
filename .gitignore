@@ -12,3 +12,6 @@ models/
 # Local working notes: never published
 CHECKPOINT.md
 BUGS_AND_FIXES.md
+
+# Secrets: API keys live here and are never published
+secrets/

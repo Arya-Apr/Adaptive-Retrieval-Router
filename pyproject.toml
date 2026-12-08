@@ -21,6 +21,9 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[project.scripts]
+atlas-gcp-docs = "adaptive_router.gcp_docs_server:main"
+
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 pythonpath = ["src", "tests"]

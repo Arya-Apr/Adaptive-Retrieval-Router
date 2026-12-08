@@ -2,7 +2,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=(".env", "secrets/.env"), extra="ignore")
     app_env: str = "development"
     redis_url: str = ""
     route_cache_ttl_seconds: int = 3600
@@ -36,7 +36,10 @@ class Settings(BaseSettings):
     ollama_keep_alive: str = "30m"  # keep the model in VRAM between requests: no reload latency after idle
     expert_max_tokens: int = 320  # cap on tokens an expert may generate (answers are 3 to 4 sentences)
     # --- cloud documentation sources (see docs.py). Azure (Microsoft Learn) and AWS (AWS Knowledge) are public MCP servers;
-    # Google's Developer Knowledge MCP server needs an API key, and Google Cloud answers are unavailable until one is set.
+    # Google Cloud docs come from Atlas's own MCP server (gcp_docs_server.py: reads the public docs, no key needed) by default.
+    # gcp_docs_backend="official" uses Google's Developer Knowledge MCP server instead, which needs the API enabled and a key.
+    gcp_docs_backend: str = "own"  # "own" | "official"
+    gcp_docs_endpoint: str = ""  # "own" only: URL of a separately running `python -m adaptive_router.gcp_docs_server --http PORT` (empty = in-process)
     google_developer_knowledge_api_key: str = ""
     router_max_providers: int = 3  # most clouds one question may consult
     cache_namespace: str = "atlas"

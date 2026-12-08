@@ -43,7 +43,7 @@ traces = TraceStore(path=settings.trace_file)
 
 catalog = Catalog()
 retriever = HybridRetriever(catalog, cache=retrieval_cache)
-learn = DocsHub.from_settings(learn_cache)  # Microsoft Learn + AWS Knowledge + Google Developer Knowledge MCP servers
+learn = DocsHub.from_settings(learn_cache)  # Microsoft Learn + AWS Knowledge MCP servers, and Atlas's own GCP docs MCP server
 cloud_router = CloudRouter(learn)
 llm = OllamaLLM()
 orchestrator = Orchestrator(

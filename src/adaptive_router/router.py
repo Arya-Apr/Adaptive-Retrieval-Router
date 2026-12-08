@@ -3,7 +3,7 @@
 It works from three things and always says why:
   1. evidence in the wording: a cloud named ("AWS"), a service only one cloud has ("S3", "BigQuery"), a code identifier ("boto3");
   2. what the question asks for: one cloud, a comparison between named clouds, or "which cloud / what is the AWS equivalent of..." (all of them);
-  3. the live state of each documentation source: unconfigured sources (Google without an API key) and sources whose circuit breaker is
+  3. the live state of each documentation source: unconfigured sources (for example the official Google server without a key) and sources whose circuit breaker is
      open are skipped, healthy ones are ordered fastest first.
 The user can override all of it by choosing clouds in the UI ("chosen").
 

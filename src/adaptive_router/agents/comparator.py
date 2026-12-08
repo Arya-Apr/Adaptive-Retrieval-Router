@@ -9,7 +9,7 @@ What it decides, deterministically and without a model call:
     (providers.CONCEPTS); never for small talk, troubleshooting, "latest" or code-reference questions; on request (compare=true) for any mapped question;
     never when the caller says compare=false, or when the user hand-picked clouds and did not ask for a comparison;
   * which clouds get a card: every cloud except the one(s) the question is about (all clouds for a cloud-neutral question or a comparison).
-Each card is independent and bounded: one failing, slow or unconfigured cloud (Google without an API key) produces a card that says so; it never
+Each card is independent and bounded: one failing, slow or unconfigured cloud (a docs source that is not configured) produces a card that says so; it never
 breaks the main answer or the other cards."""
 import asyncio
 import logging

@@ -2,9 +2,11 @@
 
   * Azure  -> Microsoft Learn MCP server          https://learn.microsoft.com/api/mcp                    (public)
   * AWS    -> AWS Knowledge MCP server            https://knowledge-mcp.global.api.aws                   (public, no account)
-  * Google -> Google Developer Knowledge MCP      https://developerknowledge.googleapis.com/mcp          (needs an API key)
+  * Google -> Atlas GCP docs MCP server           gcp_docs_server.py, in-process                          (public docs, no key)
+              (or, with GCP_DOCS_BACKEND=official, Google's Developer Knowledge MCP server, which needs the API enabled and a key)
 
-All three are the providers' own official servers. A custom one is only worth building where no official server exists.
+Azure and AWS use the providers' own official servers. Google's official server answers 403 until its API is enabled in a billing-linked
+Cloud project, so Atlas ships its own (gcp_docs_server.py) that reads Google's public documentation, and keeps the official one as an option.
 
 Every client has the same contract: `search(query, sources, user_id) -> [SearchResult]` and `fetch(url) -> str`. Each uncached call opens a
 fresh MCP session over the internet (1 to 3 s), so results are cached (searches CACHE_LEARN_TTL_S, pages CACHE_PAGE_TTL_S) and failures are
@@ -15,6 +17,7 @@ import hashlib
 import json
 import re
 import time
+from contextlib import asynccontextmanager
 from urllib.parse import urlparse
 
 from mcp import ClientSession
@@ -22,6 +25,7 @@ from mcp.client.streamable_http import streamablehttp_client
 
 from .caching import AsyncCache, query_hash
 from .config import settings
+from .gcp_docs_server import SERVER_VERSION
 from .models import SearchResult
 from .providers import PROVIDERS, host_allowed
 
@@ -33,6 +37,7 @@ class DocsUnavailable(Exception):
 class DocsClient:
     provider = ""
     endpoint = ""
+    version = ""  # part of the answer-cache key for sources whose search logic ships with Atlas
     search_timeout, fetch_timeout = 18, 25
     max_hits = 10
 
@@ -64,7 +69,7 @@ class DocsClient:
             return []
         if not self.configured():
             raise DocsUnavailable(self.not_configured_reason())
-        key = self.cache.key("learn", self.provider, "search", query_hash(query)) if self.cache and self.cache.enabled else None
+        key = self.cache.key("learn", self.provider, self.version or "v0", "search", query_hash(query)) if self.cache and self.cache.enabled else None
         if key and (hit := await self.cache.get("learn", key)) is not None:
             return [SearchResult(**h) for h in hit["hits"]]
         hits = await self._search_remote(query)
@@ -77,7 +82,7 @@ class DocsClient:
             raise ValueError(f"only https pages on {', '.join(self.info.hosts)} can be fetched")
         if not self.configured():
             raise DocsUnavailable(self.not_configured_reason())
-        key = self.cache.key("learn", self.provider, "page", hashlib.sha256(url.encode()).hexdigest()[:32]) if self.cache and self.cache.enabled else None
+        key = self.cache.key("learn", self.provider, self.version or "v0", "page", hashlib.sha256(url.encode()).hexdigest()[:32]) if self.cache and self.cache.enabled else None
         if key and (hit := await self.cache.get("learn", key)) is not None:
             return hit["text"]
         text = await self._fetch_remote(url)
@@ -86,22 +91,28 @@ class DocsClient:
         return text
 
     # ---- MCP plumbing --------------------------------------------------------------------------------------------------------
-    async def _call(self, tool: str, args: dict, timeout: float):
-        """One tool call on a fresh session. If the server renamed the tool, resolve the new name once and retry."""
-        async with asyncio.timeout(timeout), streamablehttp_client(self.endpoint, headers=self.headers()) as (reader, writer, _):
+    @asynccontextmanager
+    async def _open(self):
+        """A fresh, initialized MCP session with the provider's server."""
+        async with streamablehttp_client(self.endpoint, headers=self.headers()) as (reader, writer, _):
             async with ClientSession(reader, writer) as session:
                 await session.initialize()
-                name = self._tools.get(tool, tool)
-                result = await session.call_tool(name, args)
-                if result.isError and tool not in self._tools:
-                    listed = await session.list_tools()
-                    match = next((t.name for t in listed.tools if t.name == tool or t.name.endswith(tool.split("___")[-1])), None)
-                    if match and match != name:
-                        self._tools[tool] = match
-                        result = await session.call_tool(match, args)
-                if result.isError:
-                    raise ValueError(f"{tool} failed")
-                return result
+                yield session
+
+    async def _call(self, tool: str, args: dict, timeout: float):
+        """One tool call on a fresh session. If the server renamed the tool, resolve the new name once and retry."""
+        async with asyncio.timeout(timeout), self._open() as session:
+            name = self._tools.get(tool, tool)
+            result = await session.call_tool(name, args)
+            if result.isError and tool not in self._tools:
+                listed = await session.list_tools()
+                match = next((t.name for t in listed.tools if t.name == tool or t.name.endswith(tool.split("___")[-1])), None)
+                if match and match != name:
+                    self._tools[tool] = match
+                    result = await session.call_tool(match, args)
+            if result.isError:
+                raise ValueError(f"{tool} failed")
+            return result
 
     @staticmethod
     def _text(result) -> str:
@@ -301,6 +312,55 @@ class GoogleDocs(DocsClient):
         return "\n\n".join(d.get("content", "") for d in docs if isinstance(d, dict))
 
 
+class GcpDocs(DocsClient):
+    """Google Cloud documentation through Atlas's own MCP server (gcp_docs_server.py). By default the server runs inside this process and
+    is reached over an in-memory MCP transport (the real protocol, no network hop to the server); GCP_DOCS_ENDPOINT can point at a separately
+    running one. The server itself reads cloud.google.com, so a search or page costs real requests to Google on a cold cache, then none."""
+    provider = "gcp"
+    BUILTIN = "builtin:atlas-gcp-docs"
+    TOOL, FETCH_TOOL = "search_documents", "get_document"
+    version = SERVER_VERSION
+    search_timeout, fetch_timeout = 30, 30  # a cold product index is several requests to Google, then cached for hours
+
+    def __init__(self, cache: AsyncCache | None = None, endpoint: str | None = None, server=None):
+        super().__init__(cache)
+        self.endpoint = (settings.gcp_docs_endpoint if endpoint is None else endpoint) or self.BUILTIN
+        self._server = server  # a FastMCP server; tests pass one backed by a fake network
+
+    @asynccontextmanager
+    async def _open(self):
+        if self.endpoint != self.BUILTIN:
+            async with super()._open() as session:
+                yield session
+            return
+        from mcp.shared.memory import create_connected_server_and_client_session
+        from .gcp_docs_server import build_server
+        if self._server is None:  # one server (and so one index and one cache) for the life of the process
+            self._server = build_server()
+        async with create_connected_server_and_client_session(self._server._mcp_server) as session:
+            yield session
+
+    def _search_call(self, query):
+        return self.TOOL, {"query": query, "limit": self.max_hits}
+
+    def _parse_search(self, result, query=""):
+        payload = GoogleDocs._payload(result)
+        rows = payload.get("results", []) if isinstance(payload, dict) else []
+        hits = []
+        for i, row in enumerate(rows):
+            url = row.get("url", "")
+            if host_allowed(url, self.info.hosts):
+                hits.append(self._hit(url, row.get("title", ""), row.get("snippet", ""), i, self.TOOL))
+        return self._finish(hits, bool(rows))
+
+    def _fetch_call(self, url):
+        return self.FETCH_TOOL, {"url": url}
+
+    def _parse_fetch(self, result):
+        payload = GoogleDocs._payload(result)
+        return payload.get("content", "") if isinstance(payload, dict) else str(payload)
+
+
 # ------------------------------------------------------------------------------------------------------------------- the hub
 class _Health:
     """Rolling health of one source: a circuit breaker (3 consecutive failures -> skipped for 30 s) and a smoothed latency."""
@@ -339,7 +399,8 @@ class DocsHub:
 
     @classmethod
     def from_settings(cls, cache: AsyncCache | None = None) -> "DocsHub":
-        return cls({"azure": LearnDocs(cache), "aws": AwsDocs(cache), "gcp": GoogleDocs(cache)})
+        gcp = GoogleDocs(cache) if settings.gcp_docs_backend == "official" else GcpDocs(cache)
+        return cls({"azure": LearnDocs(cache), "aws": AwsDocs(cache), "gcp": gcp})
 
     def provider_ids(self) -> list[str]:
         return list(self.clients)
@@ -404,4 +465,4 @@ class DocsHub:
 
     def identity(self) -> str:
         """Part of the answer-cache key: enabling a source (adding the Google key) must not serve answers computed without it."""
-        return "|".join(f"{pid}:{c.endpoint}:{int(c.configured())}" for pid, c in sorted(self.clients.items()))
+        return "|".join(f"{pid}:{c.endpoint}:{int(c.configured())}:{c.version}" for pid, c in sorted(self.clients.items()))

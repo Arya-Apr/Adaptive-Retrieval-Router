@@ -13,13 +13,13 @@ If a documentation source is unavailable during a hybrid search, Atlas returns t
 
 ## Clouds and the smart router
 
-Each cloud is read through its **own official documentation MCP server**, so no custom server had to be built:
+Each cloud is read through a documentation **MCP server**. Azure and AWS publish their own; Google's official one needs credentials that are not always obtainable, so Atlas ships its own for Google Cloud (below):
 
 | Cloud | Server | Access |
 |---|---|---|
 | Azure | Microsoft Learn MCP, `https://learn.microsoft.com/api/mcp` | public |
 | AWS | AWS Knowledge MCP, `https://knowledge-mcp.global.api.aws` | public, no AWS account |
-| Google Cloud | Google Developer Knowledge MCP, `https://developerknowledge.googleapis.com/mcp` | **needs an API key** (`GOOGLE_DEVELOPER_KNOWLEDGE_API_KEY`) |
+| Google Cloud | **Atlas GCP docs MCP server** (`src/adaptive_router/gcp_docs_server.py`), runs inside Atlas | public documentation, no key |
 
 The router (`src/adaptive_router/router.py`, with detection in `providers.py`) works from evidence in the wording (a cloud name, a service only one cloud has such as S3 or BigQuery, a code name such as `boto3` or `gcloud`) and from the live health of each source:
 
@@ -30,7 +30,21 @@ The router (`src/adaptive_router/router.py`, with detection in `providers.py`) w
 
 Limits to know: the installed-SDK expert and the offline fallback only cover Azure packages, so AWS and Google Cloud answers are live-documentation only (indexing boto3 and google-cloud references would be a separate piece of work). Answer quality for those clouds is bounded by each server's search; AWS in particular sometimes ranks a CLI code-example page above the user guide.
 
-**Google Cloud setup.** Enable the *Developer Knowledge API* in a Google Cloud project, create an API key restricted to that API, then start the backend with `GOOGLE_DEVELOPER_KNOWLEDGE_API_KEY=<key>`. Without it, `/health` reports Google as not configured, "all clouds" questions skip it, and a question that is clearly about Google Cloud returns an explanation instead of an answer. The Google adapter's parsing was written from Google's published documentation and tested against sample payloads; it has not been run against the live Google server (no key was available when it was built).
+### The Atlas GCP docs MCP server
+
+Google's own server (`developerknowledge.googleapis.com/mcp`) answers `403 Permission denied` until its API is enabled in a Cloud project, so Atlas has its own MCP server that reads Google Cloud's **public** documentation. It speaks real MCP and works with any MCP client, not only Atlas.
+
+| Tool | What it does |
+|---|---|
+| `search_documents(query, product="", limit=8)` | finds pages. Google's site search is rendered by JavaScript, so the server reads each product's table of contents (about 170 products) and ranks page titles and addresses against the query (stemming, a small synonym table such as send to publish, concise titles first). The top results also get a one-paragraph summary taken from the page. |
+| `get_document(url)` | the page as Markdown (every docs page is served as `<page>.md`), capped at 60,000 characters and flagged if cut |
+| `list_products(query="")` | the product folders that have documentation |
+
+Run it on its own: `python -m adaptive_router.gcp_docs_server` (stdio, for Claude Desktop and similar) or `... --http 8765` (streamable HTTP at `http://127.0.0.1:8765/mcp`). Atlas uses it in-process over an in-memory MCP transport by default; set `GCP_DOCS_ENDPOINT` to use a separately running one. `GCP_DOCS_BACKEND=official` switches back to Google's server (then `GOOGLE_DEVELOPER_KNOWLEDGE_API_KEY` is used, keep it in `secrets/.env`).
+
+It is a good citizen, and each rule is enforced in code and tested: only `https` pages on `cloud.google.com` / `docs.cloud.google.com` are ever requested (redirects followed by hand and only to those hosts); `robots.txt` is read and obeyed; at most 4 requests at a time with an honest User-Agent; everything is cached in memory (tables of contents 6 h, pages 1 h) and failures are never cached.
+
+Limits to know: it ranks page titles, not page text, so a question whose words never appear in a title can miss the best page; a cold product costs several requests to Google (2 to 8 s the first time, then cached); the layout of Google's pages is scraped, so a site redesign would need a parser update (the tests use a fake copy of that layout and would not notice, the live behaviour is what to re-check); and it covers `docs.cloud.google.com` only, not Firebase, Android or other Google developer sites.
 
 ## The comparator agent: the same job on other clouds
 
@@ -39,8 +53,8 @@ Ask about Amazon SQS and, besides the answer, you get one card each for **Azure 
 - **Which service is the equivalent** comes from a hand-made map of about 20 kinds of service (queues, object storage, functions, NoSQL, Kubernetes, secrets, data warehouse, ML, monitoring, DNS and so on, in `providers.py`). Notes on where a match is not one-to-one are marked as curated, not as documentation.
 - **When it runs:** automatically for how-to, learning, lookup and comparison questions about one cloud (or no cloud) whose service is in the map; never for small talk, troubleshooting, "what's new" or code-reference questions. The *Show the other clouds* control (Auto / Always / Never), or `"compare": true | false` in `POST /v1/ask`, overrides it.
 - **Cost:** the cards run in parallel with the main answer, so the wall time grows by roughly one extra model call, not three times; but it does add one model call, one documentation search and one page fetch per card. In a local measurement (two cards) a comparison added about 1.5 to 2 s to a 6 to 8 s answer.
-- **A card never breaks the answer:** a failing, slow or unconfigured cloud (Google without an API key) gets a card that says so, and the main answer is unaffected. Only fully successful comparisons are cached.
-- **Limits:** equivalents are rarely identical; each card is one search, one page and one model call, so it can be partial. Google Cloud cards have not been produced from real Google documentation.
+- **A card never breaks the answer:** a failing, slow or unconfigured cloud gets a card that says so, and the main answer is unaffected. Only fully successful comparisons are cached.
+- **Limits:** equivalents are rarely identical; each card is one search, one page and one model call, so it can be partial. Google Cloud cards are written from real Google documentation through the Atlas GCP docs server, whose search is title-based (see its limits above).
 
 ## Run locally
 
@@ -126,7 +140,7 @@ The live adapter initializes an MCP session, discovers the search tool and accep
 | Expert | Owns | Tools |
 |---|---|---|
 | `sdk` | the Phase 1 hybrid + rerank retrieval | `search_sdk`, `inspect_sdk` (resolves a symbol in the *installed* package and returns its real signature) |
-| `live` | the documentation adapters (Microsoft Learn, AWS Knowledge, Google Developer Knowledge) chosen by the router | `search_learn`, `fetch_page` (reads a result page; only result numbers are accepted, never URLs) |
+| `live` | the documentation adapters (Microsoft Learn, AWS Knowledge, the Atlas GCP docs server) chosen by the router | `search_learn`, `fetch_page` (reads a result page; only result numbers are accepted, never URLs) |
 | `synthesis` | comparison queries only; runs after the other two and merges their evidence | `read_evidence` |
 
 3. **Judge.** Deterministic, no model call. It prefers a confident comparison, otherwise shows each expert's answer under its own label; flags low-confidence answers instead of asserting them; discounts overall confidence when an activated expert failed; and renumbers every `[n]` marker into one global citation list, one entry per distinct URL.
