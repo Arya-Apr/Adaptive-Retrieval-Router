@@ -120,6 +120,8 @@ def test_ask_endpoint_end_to_end_with_the_llm_offline(monkeypatch):
     async def offline(self, *a, **k):
         raise LLMUnavailable("offline")
     monkeypatch.setattr(OllamaLLM, "chat", offline)
+    from adaptive_router.main import orchestrator
+    monkeypatch.setattr(orchestrator.gate, "scorer", None)  # pin the gate: do not depend on a locally trained adapter being present
     from adaptive_router.learn import Learn
     fake = FakeLearn()
     monkeypatch.setattr(Learn, "search", lambda self, q, s, u: fake.search(q, s, u))

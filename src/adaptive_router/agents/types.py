@@ -55,7 +55,7 @@ class GateDecision(BaseModel):
     scores: dict[str, float]
     selected: list[str]  # experts the gate chose (at most two)
     executed: list[str]  # selected plus the upstream experts a selected synthesis expert needs
-    method: Literal["llm", "heuristic"]
+    method: Literal["finetuned", "llm", "heuristic"]
     latency_ms: float = 0.0
     usage: Usage = Field(default_factory=Usage)
     warnings: list[str] = Field(default_factory=list)

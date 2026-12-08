@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "qwen3:latest"
     agents_use_llm: bool = True  # False = experts answer deterministically from retrieval (no LLM calls)
+    gate_backend: str = "auto"  # auto | finetuned | llm | heuristic. auto = the fine-tuned gate if its adapter exists, else llm
+    gate_adapter_path: str = "models/gate-lora"
     gate_timeout_s: float = 20.0
     expert_timeout_s: float = 60.0
     gate_none_threshold: float = 0.3  # top gate score below this activates no expert

@@ -94,8 +94,39 @@ Metrics: *recall@5* is the share of queries with an acceptable target in the top
 |---|---:|---:|---:|---:|---:|---:|
 | Heuristic (the old router, mapped) | 24/28 (0.857) | 24/28 | 0.732 | 0.846 | 0.666 | 1.07 |
 | LLM-prompted (`qwen3:latest`) | 25/28 (0.893) | 27/28 | 0.878 | 0.692 | 0.858 | 1.14 |
+| **LoRA fine-tuned (Phase 3)**, 5-seed mean ± std | 0.886 ± 0.027 | n/a | 0.951 (chosen seed; used for selection) | **0.908 ± 0.048** | not comparable: includes its training data | 1.04 |
 
 Macro-accuracy averages the five classes, because the set is 47% SDK queries. The two gates fail differently. The heuristic gate is near-perfect on SDK queries (0.98) because it defaults to RAG, but gets only half the live-docs queries and 3 of 16 greetings. The LLM gate handles live (0.94), both (1.0) and none (1.0) well, but misreads abstractly worded SDK questions as documentation questions (sdk 0.76) and mistakes comparisons for "needs both" (synthesis 0.59; 1 of 6 on test). On the SDK-heavy test split that makes it *worse* than the heuristic. No prompt tuning was done after seeing errors, so these are first-attempt numbers. Phase 3 replaces this gate with a fine-tuned model trained on the train split. The sparsity is real: on average 1.14 experts are selected and 1.31 run, against 3 if all were always activated. Several `sdk` labels are inherently ambiguous because they are paraphrases that never say "SDK" (for example, "Rule describing how long deleted data is kept").
+
+### Fine-tuning (Phase 3)
+
+Reproduce with `python training/train_gate.py grid` then `final`, and `python training/train_embedder.py search` then `final`. Training uses the local GPU (RTX 4060, 8 GB; the whole gate grid takes under 3 minutes). Weights are written to `models/` (git-ignored); per-seed and per-variant results are committed in `training/results/`. The API picks the fine-tuned gate automatically when `models/gate-lora` exists (`GATE_BACKEND=auto`), and otherwise keeps using the prompted gate.
+
+**Gate.** `Qwen/Qwen3-0.6B` with a LoRA adapter (r=16, all linear layers) and a 3-way sigmoid head, trained on the 120 `train` queries to predict which experts to activate. Because the head is trained with binary cross-entropy, its outputs are real activation probabilities, so the 0.3 and 0.5 thresholds apply to them directly. The learning rate, rank and epoch count were chosen on `val` (3 seeds per configuration), the seed was chosen on `val`, and `test` and the frozen 28 were each evaluated once, for every seed.
+
+| Gate | Test 39: exact | Frozen 28: exact | Latency per query |
+|---|---:|---:|---:|
+| Heuristic | 0.846 | 0.857 (24/28) | under 1 ms |
+| Prompted `qwen3:latest` (before) | 0.692 | 0.893 (25/28) | about 900 ms |
+| LoRA fine-tuned (after), mean ± std over 5 seeds | **0.908 ± 0.048** | 0.886 ± 0.027 | 59 ms |
+| LoRA fine-tuned, the seed chosen on val | 38/39 (0.974) | 26/28 (0.929) | 59 ms |
+
+Read this honestly. The gain is on the expanded test split, which was written by the same author as the training data and so shares its style. On the 28 independently written frozen queries the fine-tuned gate is level with the prompted one (0.886 vs 0.893 on average; the chosen seed is one query better), so there is no evidence it generalizes better to a different author's phrasing. What it does fix is the prompted gate's weak class: on the comparison queries the model never trained on (frozen, val and test, 16 in all), `synthesis` goes from 8 correct to 14, and the gate is about 15 times faster. Seed-to-seed spread is large with 120 training examples (test exact 0.846 to 0.974, frozen 0.857 to 0.929), which is why the mean is reported next to the chosen seed.
+
+**Embedding model.** `bge-small-en-v1.5` was tuned contrastively (in-batch negatives plus one mined hard negative per pair, correct answers for other queries masked out) on the 73 query-to-symbol pairs of the expanded set's train split. Three variants were compared on `val`: eval pairs only (dense MRR 0.855), plus hard negatives (0.861, chosen), and plus pseudo-queries mined from docstrings (0.815, worse). Best epoch was 1 in nearly every run: with so few pairs the model overfits at once.
+
+| Retrieval (MRR@10 / recall@5) | Frozen 12 | Test 21 | All 108 |
+|---|---:|---:|---:|
+| `dense`, base | 0.669 / 1.000 | 0.743 / 0.810 | 0.712 / 0.861 |
+| `dense`, tuned | 0.753 / 1.000 | 0.728 / 0.857 | 0.765 / 0.889 |
+| `hybrid`, base | 0.644 / 0.833 | 0.849 / 0.952 | 0.764 / 0.907 |
+| `hybrid`, tuned | 0.652 / 0.833 | 0.811 / 0.952 | 0.782 / 0.907 |
+| `hybrid_rerank` (default), base | 0.660 / 0.917 | 0.844 / 0.905 | 0.802 / 0.898 |
+| `hybrid_rerank` (default), tuned | 0.660 / 0.917 | 0.848 / 0.905 | 0.804 / 0.898 |
+
+The tuned model helps dense-only retrieval on the frozen set, but not on test (MRR 0.743 to 0.728), and it makes no measurable difference to the default `hybrid_rerank` pipeline, because the cross-encoder reorders the candidates either way. The default embedding model therefore stays `bge-small-en-v1.5`; the tuned model is an opt-in (`EMBEDDING_MODEL=models/bge-small-atlas`, and the Qdrant collection rebuilds itself). With 73 pairs the whole effect is within noise.
+
+**Latency side effect.** Installing the CUDA build of PyTorch moved the embedder and cross-encoder onto the GPU with no code change: `hybrid_rerank` fell from 560 ms to 68 ms per query on the same machine (`hybrid`: 18 ms to 9 ms).
 
 ### Retrieval by strategy
 

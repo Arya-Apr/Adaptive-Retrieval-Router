@@ -7,3 +7,4 @@ __pycache__/
 .arr/
 node_modules/
 .next/
+models/

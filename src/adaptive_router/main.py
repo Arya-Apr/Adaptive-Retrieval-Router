@@ -22,7 +22,7 @@ retriever = HybridRetriever(catalog)
 learn = Learn()
 llm = OllamaLLM()
 orchestrator = Orchestrator(
-    Gate(llm, use_llm=settings.agents_use_llm),
+    Gate.from_settings(llm),
     {"sdk": SDKExpert(llm, retriever, use_llm=settings.agents_use_llm),
      "live": LiveDocsExpert(llm, learn, use_llm=settings.agents_use_llm),
      "synthesis": SynthesisExpert(llm, use_llm=settings.agents_use_llm)},
@@ -44,7 +44,8 @@ route_cache = RouteCache()
 
 @app.get("/health")
 async def health(): return {"status": "ok", "indexed_entries": app.state.entries, "retrieval": {"strategy": retriever.strategy, **app.state.retrieval},
-            "agents": {"llm": llm.model if settings.agents_use_llm else None}}
+            "agents": {"llm": llm.model if settings.agents_use_llm else None,
+                       "gate": "finetuned" if orchestrator.gate.scorer else "llm" if orchestrator.gate.use_llm else "heuristic"}}
 
 
 @app.post("/v1/search", response_model=SearchResponse)

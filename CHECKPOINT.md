@@ -7,19 +7,24 @@
 
 ## ▶ RESUME HERE
 
-**Phases 1 and 2 are done and pushed (`phase-1-vector-db`, `phase-2-orchestration`). Phase 3 has not started.**
-Next action: `git checkout -b phase-3-finetuning` (branch from `phase-2-orchestration`), then:
-(a) install a CUDA build of PyTorch into `.venv` (currently CPU-only torch 2.15.0; user approved the RTX 4060 8 GB);
-(b) LoRA-fine-tune a small open model to replace the LLM-prompted gate (`src/adaptive_router/agents/gating.py`, class `Gate`,
-method `llm_scores` returns `{sdk, live, synthesis}` scores; keep that interface so `select_experts` and the orchestrator are
-untouched). Train on `evaluation/routing_cases.json` split=="train", pick checkpoints on "val", report on "test" and on
-"frozen" (28 developer-authored queries, never train on those). Baselines to beat are in the Phase 2 table below
-(LLM gate: test exact 0.692, val 0.878, frozen 25/28, macro 0.858; its weak class is `synthesis`, 0.59);
-(c) contrastively tune `BAAI/bge-small-en-v1.5` on query->symbol pairs from `evaluation/retrieval_cases.json` split=="train"
-(report on val/test and frozen_12; baselines in the Phase 1 table; note changing the embedder changes the Qdrant collection name
-automatically, so the index rebuilds itself);
-(d) report before/after for both. Ollama (`qwen3:latest`, 8B) is running locally and is used by the agents; training will
-compete with it for the 8 GB of VRAM (qwen3 holds ~5.4 GB), so stop/unload it first (`ollama stop qwen3`).
+**Phases 1, 2 and 3 are done and pushed (`phase-1-vector-db`, `phase-2-orchestration`, `phase-3-finetuning`). Phase 4 has not started.**
+Next action: `git checkout -b phase-4-production` (branch from `phase-3-finetuning`), then, per the brief:
+(a) structured per-request tracing: every `AskResponse` already carries gate method/scores/latency, per-expert `steps`, `latency_ms`, and
+`usage` (llm_calls / prompt_tokens / completion_tokens, from Ollama); add a trace record (JSON log line + endpoint) with latency per
+stage, which experts activated, token counts and a cost model (local Ollama = 0 $, so also track GPU-seconds or tokens);
+(b) Redis caching at the retrieval layer (`HybridRetriever.retrieve`) and the gating layer (`Gate.decide`) with explicit invalidation
+(retrieval key must include the Qdrant collection name = content hash of corpus+embedding model, the strategy, k; gate key must include
+gate method + adapter config/seed or the prompt hash). NO Redis server exists on this machine and Docker's daemon was down: use `fakeredis`
+for tests and ask the user to start Docker Desktop (or install Memurai/Redis) to verify against a real server; `RouteCache` in
+`src/adaptive_router/cache.py` is the existing Redis pattern (fails open on RedisError);
+(c) regression gate script/CI that fails if routing accuracy, expert-selection accuracy (use frozen_28 + val + test of the CURRENT default gate)
+or retrieval metrics drop below the committed baselines in `evaluation/results.json` (note `--skip-llm` carries over LLM-gate numbers);
+(d) load/latency test and an honest report of the bottleneck (from the measurements so far it will be the Ollama expert loops, 3-20 s,
+not retrieval, 68 ms, nor the fine-tuned gate, 59 ms).
+Environment now: `.venv` has CUDA torch 2.15.0+cu132, peft, accelerate; Ollama `qwen3:latest` is installed (I unloaded it from VRAM with
+`ollama stop`; it reloads on first request); models live in git-ignored `models/` (gate-lora = chosen adapter; bge-small-atlas = tuned embedder, not default).
+Phase 5 (frontend) has no backend dependency and can be done any time; it should surface `/v1/ask` fields (gate scores, experts, per-expert
+confidence/citations/latency, strategy, warnings).
 
 Project in one paragraph: FastAPI + LangGraph backend (`src/adaptive_router/`), Next.js frontend
 (`frontend/`), SQLite FTS5 index (256 entries) over the installed `azure-identity` and
@@ -34,7 +39,7 @@ Project in one paragraph: FastAPI + LangGraph backend (`src/adaptive_router/`), 
 | 0 | Checkpoint file | done | `phase-1-vector-db` (same commit) | see Phase 1 |
 | 1 | Vector DB + hybrid retrieval + reranking | done | `phase-1-vector-db` | 38c4420 |
 | 2 | Multi-agent orchestration (expert MoE layer) | done | `phase-2-orchestration` | 8ea600f |
-| 3 | Fine-tuning (gating LoRA + embedding tuning) | not started | `phase-3-finetuning` | — |
+| 3 | Fine-tuning (gating LoRA + embedding tuning) | done | `phase-3-finetuning` | PENDING_HASH |
 | 4 | Production ML (tracing, Redis cache, regression gate, load test) | not started | `phase-4-production` | — |
 | 5 | Frontend overhaul | not started | `phase-5-frontend` | — |
 
@@ -150,3 +155,25 @@ strategies. Full tables: README + `evaluation/results.json`.
 ### 2026-12-08 02:35 — Phase 2 — shipped
 - Committed 8ea600f, pushed to origin/phase-2-orchestration. Phase table updated.
 - NEXT: Phase 3 (see RESUME HERE). No open user questions: LLM=Ollama and compute=RTX 4060 are both decided.
+
+### 2026-12-08 03:40 — Phase 3 — built (branch `phase-3-finetuning`, from phase-2)
+- Env: installed CUDA torch `2.15.0+cu132` (+ peft 0.22, accelerate 1.16) into `.venv`; unloaded Ollama (`ollama stop qwen3:latest`) so training had the 8 GB. Side effect: sentence-transformers now uses the GPU -> hybrid_rerank retrieval 560 ms -> 68 ms, hybrid 18 -> 9 ms (retrieval metrics unchanged).
+- Gate: `training/train_gate.py` (grid then final). Qwen/Qwen3-0.6B + LoRA r16 (all linear) + 3-way sigmoid head, BCE with pos_weight, 120 train examples, 8 epochs, lr 2e-4. Config chosen on val (3 seeds x 3 configs; 161 s total); final = 5 seeds (97 s), seed chosen on val; test + frozen evaluated once for every seed. Results `training/results/gate_grid.json`, `gate_final.json`. Weights `models/gate-lora` (git-ignored).
+- Runtime: `src/adaptive_router/agents/finetuned_gate.py` (FineTunedScorer), `Gate(scorer=...)`, `Gate.from_settings`, settings `GATE_BACKEND=auto|finetuned|llm|heuristic`, `GATE_ADAPTER_PATH`. Fallback chain finetuned -> prompted LLM -> heuristic. `/health` reports the active gate.
+- Embedder: `training/train_embedder.py` (search then final). 73 train pairs; variants pairs / +pseudo-queries / +hard negatives; chosen on val dense MRR: hard negatives. Results `training/results/embedder_search.json`, `embedder_final.json`. Tuned model `models/bge-small-atlas`, NOT made default (see results).
+- Also: SDK expert now warns + x0.7 confidence when a cited symbol is deprecated in the installed SDK (found in a real run: it recommended `download_to_stream`).
+
+### 2026-12-08 03:55 — Phase 3 — bugs found and how they were resolved
+- RESOLVED: transformers 5 auto-downloads "hub kernels" (liger-kernels) for Qwen3 and crashes without `triton` (Windows). Set `USE_HUB_KERNELS=NO` in training scripts and the inference module (also avoids executing downloaded remote code).
+- RESOLVED: dtype mismatch (fp32 trainable head vs bf16 hidden states) in eval/inference outside autocast -> wrapped in `torch.autocast`.
+- RESOLVED: sentence-transformers 6 `tokenize()` output has a non-tensor entry -> only move tensors to the device.
+- RESOLVED: `test_ask_endpoint_end_to_end_with_the_llm_offline` became environment-dependent once an adapter existed (auto picked the fine-tuned gate); the test now pins `orchestrator.gate.scorer = None`.
+- OPEN/INFO: the fine-tuned gate's "all 228" row includes its training data (1.000 on train): never quote it; quote val/test/frozen.
+- OPEN/INFO: gain over the prompted gate is on same-author test (0.908 vs 0.692); on the independent frozen 28 it is level (0.886 +- 0.027 vs 0.893). Seed variance is large with 120 examples.
+
+### 2026-12-08 04:10 — Phase 3 — verification
+- `pytest -q`: 71 passed (was 66). `evaluation/run.py --skip-llm` (LLM-gate numbers carried over from the Phase 2 run on the same prompt): routing 24/28, retrieval table identical to Phase 1/2, heuristic + LLM gate numbers identical, plus the finetuned gate rows. Shipped default retrieval unchanged (hybrid_rerank, bge-small).
+- Before -> after (gate, exact set match; mean +- std over 5 seeds): test 39: 0.692 -> 0.908 +- 0.048 (chosen seed 38/39); frozen 28: 0.893 (25/28) -> 0.886 +- 0.027 (chosen seed 26/28); latency 900 ms -> 59 ms; non-train `synthesis` 8/16 -> 14/16.
+- Before -> after (embedder, dense MRR@10): frozen_12 0.669 -> 0.753, test 0.743 -> 0.728, all 108 0.712 -> 0.765; hybrid_rerank (default) all 108 0.802 -> 0.804, frozen 0.660 -> 0.660: no effect on the shipped pipeline.
+- Regression gate: no metric of the previous phases regressed (routing 24/28, retrieval, heuristic/LLM gates identical). PASS -> committing/pushing `phase-3-finetuning`.
+- NEXT: record hash in the table, then start Phase 4 (see RESUME HERE).

@@ -195,3 +195,17 @@ def test_judge_flags_low_confidence_answers_instead_of_asserting_them():
 def test_judge_with_nothing_usable_returns_empty():
     j = judge([ExpertOutput(expert="sdk", status="error")], ["sdk"])
     assert j.answer == "" and j.confidence == 0 and j.warnings
+
+
+async def test_sdk_expert_warns_and_discounts_when_it_cites_a_deprecated_symbol(retriever, monkeypatch):
+    real = experts_module.inspect_symbol
+
+    def deprecated(symbol):
+        return {**real(symbol), "deprecated": True}
+    llm = ScriptedLLM(call("search_sdk", query="upload blob"), say("Use the first hit [1]."))
+    plain = await SDKExpert(llm, retriever).run("upload a blob")
+    monkeypatch.setattr(experts_module, "inspect_symbol", deprecated)
+    llm = ScriptedLLM(call("search_sdk", query="upload blob"), say("Use the first hit [1]."))
+    out = await SDKExpert(llm, retriever).run("upload a blob")
+    assert any("deprecated in the installed SDK" in w for w in out.warnings)
+    assert out.confidence == pytest.approx(plain.confidence * 0.7, abs=0.002)

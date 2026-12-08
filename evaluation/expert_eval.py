@@ -67,6 +67,16 @@ def evaluate_gates(skip_llm: bool = False) -> dict:
             result["llm_model"] = gate.llm.model
         except (LLMUnavailable, OSError) as exc:
             result["llm_error"] = str(exc)
+    from adaptive_router.agents.finetuned_gate import FineTunedScorer
+    from adaptive_router.config import settings
+    if FineTunedScorer.available(settings.gate_adapter_path):
+        import time
+        scorer = FineTunedScorer(settings.gate_adapter_path)
+        scorer.score("warm up")
+        started = time.perf_counter()
+        scorers["finetuned"] = {c["query"]: scorer.score(c["query"]) for c in cases}
+        result["finetuned_ms_per_query"] = round((time.perf_counter() - started) * 1000 / len(cases), 1)
+        result["finetuned_adapter"] = json.loads((Path(settings.gate_adapter_path) / "gate_config.json").read_text())
     groups = {"frozen_28": lambda c: c["split"] == "frozen", "expanded_train": lambda c: c["split"] == "train",
               "expanded_val": lambda c: c["split"] == "val", "expanded_test": lambda c: c["split"] == "test",
               "all": lambda c: True}

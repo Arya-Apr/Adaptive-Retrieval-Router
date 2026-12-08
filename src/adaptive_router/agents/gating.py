@@ -4,6 +4,7 @@ The gate is the "router" of the agent-level mixture of experts. `LLMGate` is the
 model's own estimates, not calibrated probabilities); Phase 3 replaces it with a fine-tuned model behind the same interface.
 `HeuristicGate` (the original regex router plus a comparison cue) is both the baseline and the fallback when the LLM is down.
 """
+import asyncio
 import json
 import re
 import time
@@ -77,10 +78,25 @@ class HeuristicGate:
 
 
 class Gate:
-    def __init__(self, llm: LLM | None = None, *, use_llm: bool = True, timeout: float | None = None):
+    """Preference order: fine-tuned scorer -> prompted LLM -> heuristic. Each failure falls through to the next with a warning.
+    `scorer` is anything with a synchronous `score(query) -> {expert: probability}` (see finetuned_gate.FineTunedScorer)."""
+
+    def __init__(self, llm: LLM | None = None, *, use_llm: bool = True, timeout: float | None = None, scorer=None):
         self.llm, self.use_llm = llm, use_llm and llm is not None
+        self.scorer = scorer
         self.timeout = timeout or settings.gate_timeout_s
         self.heuristic = HeuristicGate()
+
+    @classmethod
+    def from_settings(cls, llm: LLM | None, backend: str | None = None) -> "Gate":
+        backend = backend or settings.gate_backend
+        scorer = None
+        if backend in ("auto", "finetuned"):
+            from .finetuned_gate import FineTunedScorer
+            if FineTunedScorer.available(settings.gate_adapter_path):
+                scorer = FineTunedScorer(settings.gate_adapter_path)
+        use_llm = settings.agents_use_llm and backend in ("auto", "finetuned", "llm")
+        return cls(llm, use_llm=use_llm, scorer=scorer)
 
     async def llm_scores(self, query: str) -> tuple[dict[str, float], Usage]:
         res = await self.llm.chat([{"role": "system", "content": GATE_SYSTEM}, {"role": "user", "content": f"Message: {query}"}],
@@ -96,7 +112,13 @@ class Gate:
         started = time.perf_counter()
         warnings, usage, method = [], Usage(), "heuristic"
         scores = None
-        if self.use_llm:
+        if self.scorer is not None:
+            try:
+                scores = await asyncio.to_thread(self.scorer.score, query)
+                method = "finetuned"
+            except Exception as exc:  # missing weights, CUDA out of memory, ...: fall through, never fail the request
+                warnings.append(f"fine-tuned gate unavailable ({type(exc).__name__}); trying the next gate")
+        if scores is None and self.use_llm:
             try:
                 scores, usage = await self.llm_scores(query)
                 method = "llm"

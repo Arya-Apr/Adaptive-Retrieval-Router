@@ -118,9 +118,13 @@ latency_ms = {s: dict(mean=round(statistics.mean(v), 1), p95=round(sorted(v)[int
 
 selection = evaluate_gates(skip_llm=SKIP_LLM)
 previous = json.loads((folder / "results.json").read_text()).get("expert_selection", {}) if (folder / "results.json").exists() else {}
-if "llm" not in selection and "llm" in previous:  # a --skip-llm run must not erase the committed LLM-gate numbers
-    selection["llm"], selection["llm_model"], selection["llm_carried_over"] = previous["llm"], previous.get("llm_model"), True
-    selection["per_case"]["llm"] = previous.get("per_case", {}).get("llm", [])
+for key in ("llm", "finetuned"):  # a run without Ollama / without the adapter must not erase the committed numbers
+    if key not in selection and key in previous:
+        selection[key], selection[key + "_carried_over"] = previous[key], True
+        selection["per_case"][key] = previous.get("per_case", {}).get(key, [])
+        for extra in ("llm_model", "finetuned_adapter", "finetuned_ms_per_query"):
+            if extra.startswith(key) and extra in previous:
+                selection[extra] = previous[extra]
 
 out = dict(summary=summary, expert_selection=selection, retrieval=retrieval, latency_ms=latency_ms,
            models=dict(embedding=retriever.embedder.model_name, reranker=retriever.reranker.model_name, pool=retriever.pool),
@@ -131,10 +135,10 @@ retriever.close()
 print(json.dumps(summary))
 if selection.get("llm_error"):
     print("\nLLM gate NOT evaluated:", selection["llm_error"])
-for gname in ("heuristic", "llm"):
+for gname in ("heuristic", "llm", "finetuned"):
     if gname not in selection:
         continue
-    print(f"\nexpert selection, {gname} gate" + ("  [carried over from a previous run]" if gname == "llm" and selection.get("llm_carried_over") else ""))
+    print(f"\nexpert selection, {gname} gate" + ("  [carried over from a previous run]" if selection.get(gname + "_carried_over") else ""))
     print(f"  {'group':16s} {'n':>4s} {'exact':>7s} {'macro':>7s} {'route-eq':>9s} {'avg sel':>8s}")
     for g, m in selection[gname].items():
         print(f"  {g:16s} {m['n']:>4d} {m['exact']:>7.3f} {m['macro']:>7.3f} {m['route_equiv_correct']:>5d}/{m['n']:<3d} {m['mean_experts_selected']:>8.2f}")

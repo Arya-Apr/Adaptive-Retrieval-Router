@@ -137,9 +137,12 @@ class SDKExpert(Expert):
         cited = [c for c in cited if c.title not in bad]
         if bad:
             warnings.append("dropped unverifiable symbol(s): " + ", ".join(bad))
+        deprecated = [c.title for c in cited if verified[c.title].get("deprecated")]
+        if deprecated:
+            warnings.append("deprecated in the installed SDK: " + ", ".join(deprecated))
         relevance = max((c.score for c in cited if c.score is not None), default=0.5)
         verification = 1.0 if cited else 0.0
-        confidence = clamp((0.65 * relevance + 0.35 * verification) * (1.0 if ev.cited(text) else 0.6))
+        confidence = clamp((0.65 * relevance + 0.35 * verification) * (1.0 if ev.cited(text) else 0.6) * (0.7 if deprecated else 1.0))
         if not cited:
             confidence = 0.0
         return ExpertOutput(expert=self.name, status="ok" if mode == "llm" else "degraded", mode=mode, answer=text,
