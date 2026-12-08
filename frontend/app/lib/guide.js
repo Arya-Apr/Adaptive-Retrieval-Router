@@ -43,6 +43,7 @@ export const GLOSSARY = [
   ["RRF (reciprocal rank fusion)", "A way to merge two ranked lists: each item earns 1 / (60 + rank) from every list that contains it. Items ranked well by both rise to the top, and no score scaling is needed."],
   ["Reranker (cross-encoder)", "A model that reads the question and one candidate together and scores how well they match. Slower than the first-pass search, so it only sees the shortlist."],
   ["MCP", "Model Context Protocol: a standard way for a model to call tools. Here it is how the official documentation servers of Microsoft (Azure), Amazon (AWS) and Google (Google Cloud) are searched and their pages read."],
+  ["Comparator", "A second agent that shows how the same job is done on the other clouds: for a question about Amazon SQS it adds a card for Azure Service Bus and one for Google Pub/Sub, each written from that cloud's own documentation."],
   ["Smart router", "The step that decides which cloud's documentation a question needs: one cloud, a comparison of several, all of them when none is named, or the ones you picked."],
   ["Token", "A chunk of text (roughly three quarters of a word) that a language model reads or writes. Fewer tokens means a faster answer."],
   ["TTL", "Time to live: how long a cached entry is kept before it is thrown away and recomputed."],

@@ -36,7 +36,7 @@ async function withRetry(fn, tries = 2) {
 }
 
 export const api = {
-  ask: (query, signal, providers) => request("/api/ask", {method: "POST", body: {query, user_id: "web", ...(providers?.length ? {providers} : {})}, signal}),
+  ask: (query, signal, providers, compare) => request("/api/ask", {method: "POST", body: {query, user_id: "web", ...(providers?.length ? {providers} : {}), ...(typeof compare === "boolean" ? {compare} : {})}, signal}),
   search: (query, signal) => request("/api/search", {method: "POST", body: {query, user_id: "web"}, signal}),
   health: (signal) => withRetry(() => request("/api/health", {signal, timeout: 5000})),
   metrics: (signal) => request("/api/metrics", {signal, timeout: 8000}),

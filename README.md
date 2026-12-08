@@ -32,6 +32,16 @@ Limits to know: the installed-SDK expert and the offline fallback only cover Azu
 
 **Google Cloud setup.** Enable the *Developer Knowledge API* in a Google Cloud project, create an API key restricted to that API, then start the backend with `GOOGLE_DEVELOPER_KNOWLEDGE_API_KEY=<key>`. Without it, `/health` reports Google as not configured, "all clouds" questions skip it, and a question that is clearly about Google Cloud returns an explanation instead of an answer. The Google adapter's parsing was written from Google's published documentation and tested against sample payloads; it has not been run against the live Google server (no key was available when it was built).
 
+## The comparator agent: the same job on other clouds
+
+Ask about Amazon SQS and, besides the answer, you get one card each for **Azure Service Bus** and **Google Pub/Sub**: the equivalent service, a short how-to written from that cloud's own documentation, and its own sources (`src/adaptive_router/agents/comparator.py`).
+
+- **Which service is the equivalent** comes from a hand-made map of about 20 kinds of service (queues, object storage, functions, NoSQL, Kubernetes, secrets, data warehouse, ML, monitoring, DNS and so on, in `providers.py`). Notes on where a match is not one-to-one are marked as curated, not as documentation.
+- **When it runs:** automatically for how-to, learning, lookup and comparison questions about one cloud (or no cloud) whose service is in the map; never for small talk, troubleshooting, "what's new" or code-reference questions. The *Show the other clouds* control (Auto / Always / Never), or `"compare": true | false` in `POST /v1/ask`, overrides it.
+- **Cost:** the cards run in parallel with the main answer, so the wall time grows by roughly one extra model call, not three times; but it does add one model call, one documentation search and one page fetch per card. In a local measurement (two cards) a comparison added about 1.5 to 2 s to a 6 to 8 s answer.
+- **A card never breaks the answer:** a failing, slow or unconfigured cloud (Google without an API key) gets a card that says so, and the main answer is unaffected. Only fully successful comparisons are cached.
+- **Limits:** equivalents are rarely identical; each card is one search, one page and one model call, so it can be partial. Google Cloud cards have not been produced from real Google documentation.
+
 ## Run locally
 
 Use Python 3.12, uv, and Node 24. From the repository root in PowerShell:

@@ -14,7 +14,7 @@ import difflib
 import re
 from dataclasses import asdict, dataclass, field
 
-from .providers import CROSS_CLOUD, PROVIDERS, PROVIDERS_VERSION, detect, find_services
+from .providers import CROSS_CLOUD, PROVIDERS, PROVIDERS_VERSION, SERVICES, detect, find_services
 
 NLP_VERSION = f"nlp-2+{PROVIDERS_VERSION}"  # bump when rules change: it is part of the answer-cache identity
 INTENTS = ("chitchat", "learn", "compare", "troubleshoot", "latest", "howto", "reference", "lookup")
@@ -24,6 +24,9 @@ VOCAB = ("azure", "storage", "blob", "container", "credential", "identity", "aut
          "cognitive", "functions", "function", "machine", "learning", "foundry", "search", "vault", "cosmos", "monitor", "pipeline",
          "deployment", "documentation", "tutorial", "overview", "quickstart", "beginner", "upload", "download", "managed", "service",
          "amazon", "google", "bucket", "lambda", "dynamodb", "bigquery", "instance", "database", "serverless", "compute")
+
+# Real service words are never "repaired": "Secrets Manager" must not become "Secrets Managed" (one letter apart from "managed").
+PROTECTED = {w.lower() for _, name, _ in SERVICES for w in re.findall(r"[A-Za-z]{4,}", name)} | {"manager", "managers", "engine", "buckets", "databases", "instances", "services"}
 
 FILLER = [
     r"^(?:hi|hello|hey)[,!. ]+", r"\b(?:please|kindly|thanks|thank you)\b", r"\b(?:can|could|would) you (?:please )?(?:tell|show|help|explain)(?: me)?\b",
@@ -89,7 +92,7 @@ def correct_typos(text: str) -> tuple[str, list[dict]]:
     fixes, out = [], []
     for token in re.split(r"(\W+)", text):
         low = token.lower()
-        if len(low) >= 5 and low.isalpha() and low not in VOCAB:
+        if len(low) >= 5 and low.isalpha() and low not in VOCAB and low not in PROTECTED and low.removesuffix("s") not in VOCAB:  # a plural is not a typo
             match = difflib.get_close_matches(low, VOCAB, n=1, cutoff=0.84)
             if match and abs(len(match[0]) - len(low)) <= 2:
                 fixes.append({"from": token, "to": match[0]})

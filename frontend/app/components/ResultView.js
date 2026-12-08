@@ -13,6 +13,7 @@ import Routing from "./Routing";
 import Pipeline from "./Pipeline";
 import Experts from "./Experts";
 import Sources from "./Sources";
+import Comparison from "./Comparison";
 import SectionNav from "./SectionNav";
 import {SOURCES, pct, safeUrl} from "../lib/format";
 
@@ -39,13 +40,15 @@ export function AskResult({data, trace, onAsk, headingRef}) {
   }, []);
   const onExpert = useCallback((name) => { setOpenExpert(name); setTimeout(() => document.getElementById(`expert-${name}`)?.scrollIntoView({behavior: "smooth", block: "center"}), 60); }, []);
   const quiet = data.experts.length === 0;
-  const sections = useMemo(() => [{id: "answer", label: "Answer"}, {id: "understanding", label: "Understanding"}, {id: "routing", label: "Routing and timing"},
-    ...(quiet ? [] : [{id: "experts", label: "Experts"}, {id: "sources", label: "Sources"}])], [quiet]);
+  const hasCompare = !!data.comparison;
+  const sections = useMemo(() => [{id: "answer", label: "Answer"}, ...(hasCompare ? [{id: "compare", label: "Other clouds"}] : []), {id: "understanding", label: "Understanding"}, {id: "routing", label: "Routing and timing"},
+    ...(quiet ? [] : [{id: "experts", label: "Experts"}, {id: "sources", label: "Sources"}])], [quiet, hasCompare]);
   return (
     <Box sx={{display: "grid", gridTemplateColumns: {xs: "minmax(0,1fr)", lg: "200px minmax(0,1fr)"}, gap: {lg: 5}, mt: 5}}>
       <SectionNav sections={sections} />
       <Stack spacing={7} sx={{minWidth: 0}}>
         <Box id="answer" sx={{scrollMarginTop: 96}}><Reveal y={20}><AnswerCard data={data} onCite={onCite} onAsk={onAsk} headingRef={headingRef} /></Reveal></Box>
+        {hasCompare && <Section id="compare" title="The same job on other clouds" subtitle="Equivalent services, each explained from its own cloud's documentation."><Comparison comparison={data.comparison} /></Section>}
         <Section id="understanding" title="Understanding" subtitle="What the system took your question to mean before any model ran."><Reveal><Understanding u={data.understanding} adjusted={data.gate?.adjusted} query={data.query} /></Reveal></Section>
         <Section id="routing" title="Routing and timing" subtitle="Which experts were chosen, and how long each stage took.">
           <Box sx={{display: "grid", gap: 3, gridTemplateColumns: {xs: "minmax(0,1fr)", md: "minmax(0,5fr) minmax(0,7fr)"}}}>

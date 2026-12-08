@@ -21,6 +21,7 @@ from .catalog import Catalog
 from .config import settings
 from .docs import DocsHub
 from .router import CloudRouter
+from .agents.comparator import ComparatorAgent
 from .models import SearchRequest, SearchResponse
 from .retrieval import HybridRetriever
 from .routing import AzureRouter, cache_key
@@ -50,7 +51,8 @@ orchestrator = Orchestrator(
     {"sdk": SDKExpert(llm, retriever, use_llm=settings.agents_use_llm, fast=settings.agents_fast_path),
      "live": LiveDocsExpert(llm, learn, use_llm=settings.agents_use_llm, fast=settings.agents_fast_path),
      "synthesis": SynthesisExpert(llm, use_llm=settings.agents_use_llm, fast=settings.agents_fast_path)},
-    retriever, answers=answer_cache, cloud_router=cloud_router)
+    retriever, answers=answer_cache, cloud_router=cloud_router,
+    comparator=ComparatorAgent(llm, learn, use_llm=settings.agents_use_llm))
 
 
 @asynccontextmanager
@@ -101,7 +103,7 @@ async def search(request: SearchRequest):
 @app.post("/v1/ask", response_model=AskResponse)
 async def ask(request: AskRequest):
     """Gate -> activated experts -> judge. Always answers: expert failures degrade the response instead of failing it."""
-    response = await orchestrator.ask(request.query, request.user_id, request.providers)
+    response = await orchestrator.ask(request.query, request.user_id, request.providers, request.compare)
     try:
         traces.record(response, request.query)
     except Exception:  # observability must never turn a good answer into an error

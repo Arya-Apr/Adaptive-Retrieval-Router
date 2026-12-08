@@ -62,7 +62,17 @@ SERVICES: list[tuple[str, str, str | None]] = [
     (r"\baks\b|azure kubernetes", "Azure Kubernetes Service", "azure"),
     (r"app service|azure web apps?", "Azure App Service", "azure"),
     (r"service bus", "Azure Service Bus", "azure"),
-    (r"event hubs?|event grid", "Azure Event Hubs", "azure"),
+    (r"event hubs?", "Azure Event Hubs", "azure"),
+    (r"event grid", "Azure Event Grid", "azure"),
+    (r"azure virtual machines?|azure vms?", "Azure Virtual Machines", "azure"),
+    (r"container apps?", "Azure Container Apps", "azure"),
+    (r"synapse", "Azure Synapse Analytics", "azure"),
+    (r"logic apps?", "Azure Logic Apps", "azure"),
+    (r"azure dns", "Azure DNS", "azure"),
+    (r"front door|azure cdn", "Azure Front Door", "azure"),
+    # --- AWS (additions used by the comparator)
+    (r"redshift", "Amazon Redshift", "aws"),
+    (r"aws iam", "AWS IAM", "aws"),
     (r"azure devops|azure pipelines", "Azure DevOps", "azure"),
     (r"entra|active directory|\baad\b|azure ad", "Microsoft Entra ID", "azure"),
     (r"azure sql|azure sql database", "Azure SQL Database", "azure"),
@@ -97,7 +107,11 @@ SERVICES: list[tuple[str, str, str | None]] = [
     (r"\bgke\b|google kubernetes engine", "Google Kubernetes Engine", "gcp"),
     (r"cloud run", "Cloud Run", "gcp"),
     (r"cloud functions?", "Cloud Functions", "gcp"),
-    (r"pub ?/ ?sub", "Pub/Sub", "gcp"),
+    (r"pub ?/? ?sub", "Pub/Sub", "gcp"),
+    (r"cloud monitoring|stackdriver", "Cloud Monitoring", "gcp"),
+    (r"cloud dns", "Cloud DNS", "gcp"),
+    (r"cloud cdn", "Cloud CDN", "gcp"),
+    (r"cloud workflows|gcp workflows|google workflows", "Cloud Workflows", "gcp"),
     (r"firestore", "Firestore", "gcp"),
     (r"spanner", "Cloud Spanner", "gcp"),
     (r"bigtable", "Bigtable", "gcp"),
@@ -217,3 +231,63 @@ def scope_query(query: str, pid: str, topics: list[str], cross_cloud: bool, many
     keep = [t for t in keep if t.lower() not in _COMPARE_WORDS]
     return " ".join(own + (keep or ["overview", "features"]))
 
+
+
+# ---- Concepts: the same job in each cloud ------------------------------------------------------------------------------------------
+# One entry per kind of service. `services` are canonical names from SERVICES. `notes` are CURATED remarks about where the match is not
+# one-to-one: they are the maintainers' knowledge, not text from the documentation, and the UI says so.
+CONCEPTS_VERSION = "concepts-1"
+CONCEPTS: list[dict] = [
+    {"id": "queue", "label": "Message queue", "services": {"aws": "Amazon SQS", "azure": "Azure Service Bus", "gcp": "Pub/Sub"},
+     "notes": {"azure": "Service Bus queues are the full-featured match; Azure Queue Storage is a simpler, cheaper option.",
+               "gcp": "Pub/Sub is topic based: a pull subscription behaves like a queue. Cloud Tasks suits dispatching individual tasks."}},
+    {"id": "topics", "label": "Topics and notifications", "services": {"aws": "Amazon SNS", "azure": "Azure Event Grid", "gcp": "Pub/Sub"},
+     "notes": {"azure": "Service Bus topics also fan messages out to subscribers; Event Grid routes events."}},
+    {"id": "streaming", "label": "Event streaming", "services": {"aws": "Amazon Kinesis", "azure": "Azure Event Hubs", "gcp": "Pub/Sub"},
+     "notes": {"gcp": "Pub/Sub carries the stream; Dataflow is the service that processes it."}},
+    {"id": "storage", "label": "Object storage", "services": {"aws": "Amazon S3", "azure": "Azure Blob Storage", "gcp": "Cloud Storage"}, "notes": {}},
+    {"id": "functions", "label": "Serverless functions", "services": {"aws": "AWS Lambda", "azure": "Azure Functions", "gcp": "Cloud Functions"},
+     "notes": {"gcp": "Google now brands this product Cloud Run functions."}},
+    {"id": "nosql", "label": "NoSQL database", "services": {"aws": "Amazon DynamoDB", "azure": "Azure Cosmos DB", "gcp": "Firestore"},
+     "notes": {"gcp": "Firestore is the document database; Bigtable is the match for wide-column workloads."}},
+    {"id": "sql", "label": "Managed relational database", "services": {"aws": "Amazon RDS", "azure": "Azure SQL Database", "gcp": "Cloud SQL"}, "notes": {}},
+    {"id": "vm", "label": "Virtual machines", "services": {"aws": "Amazon EC2", "azure": "Azure Virtual Machines", "gcp": "Compute Engine"}, "notes": {}},
+    {"id": "k8s", "label": "Managed Kubernetes", "services": {"aws": "Amazon EKS", "azure": "Azure Kubernetes Service", "gcp": "Google Kubernetes Engine"}, "notes": {}},
+    {"id": "containers", "label": "Serverless containers", "services": {"aws": "Amazon ECS", "azure": "Azure Container Apps", "gcp": "Cloud Run"},
+     "notes": {"aws": "ECS on Fargate is the serverless option; AWS App Runner is a simpler one."}},
+    {"id": "secrets", "label": "Secrets management", "services": {"aws": "AWS Secrets Manager", "azure": "Azure Key Vault", "gcp": "Secret Manager"},
+     "notes": {"azure": "Key Vault also stores keys and certificates, which AWS splits across KMS and ACM."}},
+    {"id": "warehouse", "label": "Data warehouse", "services": {"aws": "Amazon Redshift", "azure": "Azure Synapse Analytics", "gcp": "BigQuery"}, "notes": {}},
+    {"id": "ml", "label": "ML platform", "services": {"aws": "Amazon SageMaker", "azure": "Azure Machine Learning", "gcp": "Vertex AI"}, "notes": {}},
+    {"id": "llm", "label": "Foundation models", "services": {"aws": "Amazon Bedrock", "azure": "Azure OpenAI", "gcp": "Vertex AI"}, "notes": {}},
+    {"id": "monitoring", "label": "Monitoring", "services": {"aws": "Amazon CloudWatch", "azure": "Azure Monitor", "gcp": "Cloud Monitoring"}, "notes": {}},
+    {"id": "identity", "label": "Identity and access", "services": {"aws": "AWS IAM", "azure": "Microsoft Entra ID", "gcp": "Cloud IAM"},
+     "notes": {"azure": "Entra ID is the directory; permissions on Azure resources are granted with Azure role-based access control."}},
+    {"id": "dns", "label": "DNS", "services": {"aws": "Amazon Route 53", "azure": "Azure DNS", "gcp": "Cloud DNS"}, "notes": {}},
+    {"id": "cdn", "label": "Content delivery network", "services": {"aws": "Amazon CloudFront", "azure": "Azure Front Door", "gcp": "Cloud CDN"}, "notes": {}},
+    {"id": "workflow", "label": "Workflow orchestration", "services": {"aws": "AWS Step Functions", "azure": "Azure Logic Apps", "gcp": "Cloud Workflows"}, "notes": {}},
+    {"id": "paas", "label": "App hosting (PaaS)", "services": {"aws": "AWS Elastic Beanstalk", "azure": "Azure App Service", "gcp": "App Engine"}, "notes": {}},
+]
+# A cloud-neutral phrase ("what is a message queue?") picks the concept without picking a cloud.
+NEUTRAL_CONCEPT = {"Messaging": "queue", "Object storage": "storage", "Serverless": "functions", "Kubernetes": "k8s", "Data warehouse": "warehouse",
+                   "Machine learning": "ml", "Monitoring": "monitoring", "Virtual machines": "vm", "Identity and access management": "identity",
+                   "Content delivery": "cdn"}
+_BY_ID = {c["id"]: c for c in CONCEPTS}
+_SERVICE_CONCEPT: dict[str, str] = {}
+for _c in CONCEPTS:
+    for _svc in _c["services"].values():
+        _SERVICE_CONCEPT.setdefault(_svc, _c["id"])  # a service in two concepts (Pub/Sub, Vertex AI) belongs to the first listed
+
+
+def find_concept(topics: list[str]) -> dict | None:
+    """The concept a question is about, from the service/concept names the NLP layer found: the concept with the most hits, ties to the first found.
+    Returns the concept plus `matched`: the (provider id or None, service name) that triggered it."""
+    votes: dict[str, list[tuple[str | None, str]]] = {}
+    for t in topics or []:
+        cid = _SERVICE_CONCEPT.get(t) or NEUTRAL_CONCEPT.get(t)
+        if cid:
+            votes.setdefault(cid, []).append((SERVICE_PROVIDER.get(t), t))
+    if not votes:
+        return None
+    cid = max(votes, key=lambda k: len(votes[k]))  # max() keeps the first of equals
+    return {**_BY_ID[cid], "matched": votes[cid]}

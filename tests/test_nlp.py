@@ -85,3 +85,13 @@ def test_learning_questions_rank_official_overviews_above_forum_threads():
     ranked = rank_learn_results(hits, "learn")
     assert [h.url.split("/")[4] for h in ranked] == ["training", "azure", "answers"]
     assert rank_learn_results(hits, "lookup") == hits  # other intents keep the search engine's order
+
+
+def test_the_typo_corrector_never_alters_a_real_service_or_concept_name():
+    """Regression: "Manager" was repaired to "managed", so "AWS Secrets Manager" stopped being recognised."""
+    from adaptive_router.providers import CONCEPTS, SERVICES
+    names = {name for _, name, _ in SERVICES} | {label for c in CONCEPTS for label in [c["label"]]} | {s for c in CONCEPTS for s in c["services"].values()}
+    changed = {n: correct_typos(n)[1] for n in names if correct_typos(n)[1]}
+    assert changed == {}
+    assert understand("How do I rotate a secret in AWS Secrets Manager?").topics == ["AWS Secrets Manager"]
+    assert understand("How do I read a secret from Secret Manager on Google Cloud?").topics == ["Secret Manager"]

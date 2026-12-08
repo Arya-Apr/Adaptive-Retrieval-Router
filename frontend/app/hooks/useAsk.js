@@ -23,17 +23,17 @@ export function useAsk() {
     return () => clearInterval(t);
   }, [state.phase]);
 
-  const run = useCallback(async (query, mode = "ask", providers = []) => {
+  const run = useCallback(async (query, mode = "ask", providers = [], compare = null) => {
     const q = query.trim();
     if (q.length < 2) return;
     abort.current?.abort();
     const controller = (abort.current = new AbortController());
-    setState({phase: "running", mode, query: q, providers});
+    setState({phase: "running", mode, query: q, providers, compare});
     const started = performance.now();
     try {
-      const data = await (mode === "ask" ? api.ask(q, controller.signal, providers) : api.search(q, controller.signal));
+      const data = await (mode === "ask" ? api.ask(q, controller.signal, providers, compare) : api.search(q, controller.signal));
       const roundTrip = performance.now() - started;
-      setState({phase: "done", mode, query: q, providers, data, trace: null, roundTrip});
+      setState({phase: "done", mode, query: q, providers, compare, data, trace: null, roundTrip});
       setHistory((h) => {
         const entry = {id: crypto.randomUUID(), q, mode, ts: Date.now(), pinned: false, intent: data.understanding?.intent, cached: !!data.served_from_cache, ms: Math.round(roundTrip)};
         const next = [entry, ...h.filter((x) => !(x.q === q && x.mode === mode && !x.pinned))].slice(0, 60);
@@ -45,7 +45,7 @@ export function useAsk() {
       }
     } catch (e) {
       if (e.kind === "cancelled") return;
-      setState({phase: "error", mode, query: q, providers, error: e});
+      setState({phase: "error", mode, query: q, providers, compare, error: e});
     }
   }, []);
 

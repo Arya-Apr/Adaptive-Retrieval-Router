@@ -29,7 +29,7 @@ function Key({children}) {
 }
 
 /** "Auto" lets the smart router decide from the wording; picking clouds overrides it. A cloud whose docs are not set up is still selectable (the answer explains why). */
-function CloudPicker({clouds, onChange, docs, disabled}) {
+function CloudPicker({clouds, onChange, docs, disabled, compare, onCompare}) {
   const status = Object.fromEntries((docs || []).map((d) => [d.id, d]));
   const toggle = (id) => onChange(clouds.includes(id) ? clouds.filter((c) => c !== id) : [...clouds, id]);
   return (
@@ -47,6 +47,14 @@ function CloudPicker({clouds, onChange, docs, disabled}) {
         );
       })}
       <Typography variant="caption" color="text.secondary" sx={{flexShrink: 0, ml: 0.5}}>{clouds.length === 0 ? "the router decides from your wording" : "your choice overrides the router"}</Typography>
+      {onCompare && <>
+        <Box sx={{flex: 1, minWidth: 8}} />
+        <Typography variant="caption" color="text.secondary" sx={{flexShrink: 0}} id="compare-label">Show the other clouds</Typography>
+        <Tooltip title="After the answer, cards show how the same job is done on the other clouds. It runs alongside the answer and adds model calls.">
+          <Box sx={{flexShrink: 0}}><Segmented id="compare" label="Show how other clouds do it" size="sm" value={compare === null ? "auto" : compare ? "on" : "off"}
+            onChange={(v) => onCompare(v === "auto" ? null : v === "on")} options={[["auto", "Auto"], ["on", "Always"], ["off", "Never"]]} /></Box>
+        </Tooltip>
+      </>}
     </Box>
   );
 }
@@ -55,7 +63,7 @@ function CloudPicker({clouds, onChange, docs, disabled}) {
  * The question box: one surface (mode switch, text, shortcuts, examples, send), no floating label and no nested outline.
  * The whole surface lights up while the text has focus. Enter sends, Shift+Enter inserts a new line.
  */
-export default function Composer({value, onChange, mode, onMode, onSubmit, onCancel, running, clouds = [], onClouds, docs}) {
+export default function Composer({value, onChange, mode, onMode, onSubmit, onCancel, running, clouds = [], onClouds, docs, compare = null, onCompare}) {
   const ref = useRef(null);
   const ok = value.trim().length >= 2;
   const send = () => { if (ok && !running) onSubmit(value, mode); };
@@ -88,7 +96,7 @@ export default function Composer({value, onChange, mode, onMode, onSubmit, onCan
         sx={{px: {xs: 2, md: 2.75}, pt: 1.5, pb: 1.25, fontSize: {xs: 16, md: 18}, lineHeight: 1.6, alignItems: "flex-start", color: "text.primary",
           "& textarea": {resize: "none", caretColor: (t) => t.palette.primary.main}, "& textarea::placeholder": {color: "text.secondary", opacity: 0.7}}} />
 
-      {mode === "ask" && onClouds && <CloudPicker clouds={clouds} onChange={onClouds} docs={docs} disabled={running} />}
+      {mode === "ask" && onClouds && <CloudPicker clouds={clouds} onChange={onClouds} docs={docs} disabled={running} compare={compare} onCompare={onCompare} />}
       <Divider />
       <Box sx={{display: "flex", flexDirection: {xs: "column", md: "row"}, alignItems: {xs: "stretch", md: "center"}, gap: {xs: 1.25, md: 2}, px: {xs: 1.5, md: 2.25}, py: 1.5}}>
         <Box role="group" aria-label="Example questions"

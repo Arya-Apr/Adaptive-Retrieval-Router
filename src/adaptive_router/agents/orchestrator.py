@@ -33,9 +33,10 @@ class State(TypedDict, total=False):
 
 class Orchestrator:
     def __init__(self, gate: Gate, experts: dict[str, Expert], retriever: HybridRetriever, *, expert_timeout: float | None = None,
-                 answers: AnswerCache | None = None, cloud_router=None):
+                 answers: AnswerCache | None = None, cloud_router=None, comparator=None):
         self.gate, self.experts, self.retriever, self.answers = gate, experts, retriever, answers
         self.cloud_router = cloud_router  # router.CloudRouter: decides which clouds' documentation to consult
+        self.comparator = comparator  # comparator.ComparatorAgent: the same job on the other clouds (optional)
         self.expert_timeout = expert_timeout or settings.expert_timeout_s
         graph = StateGraph(State)
         graph.add_node("gate", self._gate)
@@ -100,7 +101,7 @@ class Orchestrator:
         """Hash of everything that determines an answer. It is part of every answer-cache key, so changing the index, the gate, the model,
         the prompts, the fast-path switch or the NLP rules makes every earlier answer unreachable (no manual flush needed)."""
         from . import experts as ex
-        parts = [self.retriever.index_id, self.gate.identity(), NLP_VERSION, self.cloud_router.identity() if self.cloud_router else "norouter", ex.SDK_SYSTEM, ex.LIVE_SYSTEM, ex.SYNTH_SYSTEM,
+        parts = [self.retriever.index_id, self.gate.identity(), NLP_VERSION, self.cloud_router.identity() if self.cloud_router else "norouter", self.comparator.identity() if self.comparator else "nocomparator", ex.SDK_SYSTEM, ex.LIVE_SYSTEM, ex.SYNTH_SYSTEM,
                  str(settings.gate_none_threshold), str(settings.gate_second_threshold)]
         for name in sorted(self.experts):
             e = self.experts[name]
@@ -112,25 +113,27 @@ class Orchestrator:
         """Only complete, confident, undegraded answers are worth remembering; anything else is recomputed next time."""
         if resp.degraded or resp.warnings or not resp.experts or not resp.answer.strip() or resp.confidence < 0.35:
             return None
+        if resp.comparison and any(c.status not in ("ok", "unavailable") for c in resp.comparison.cards):  # a slow or failed card is retried next time
+            return None
         if any(e.status != "ok" or e.mode != "llm" for e in resp.experts):
             return None
         return settings.cache_answer_ttl_s if any(e.expert in ("live", "synthesis") for e in resp.experts) else settings.cache_answer_sdk_ttl_s
 
-    async def ask(self, query: str, user_id: str, providers: list[str] | None = None) -> AskResponse:
+    async def ask(self, query: str, user_id: str, providers: list[str] | None = None, compare: bool | None = None) -> AskResponse:
         """Answer cache in front of the guarded pipeline. A repeated question is answered from memory in milliseconds; identical
         concurrent questions share one computation (single-flight)."""
         started = time.perf_counter()
         if self.answers is None or not self.answers.enabled:
-            return await self._guarded(query, user_id, providers)
+            return await self._guarded(query, user_id, providers, compare)
         u = understand(query)
         if u.intent == "chitchat" or len(u.cleaned) < 2:
-            return await self._guarded(query, user_id, providers)
+            return await self._guarded(query, user_id, providers, compare)
         chosen = ",".join(sorted(set(providers or [])))  # the user's cloud selection changes the answer, so it is part of the key
-        key = self.answers.cache.key("answer", self.pipeline_id(), chosen, query_hash(u.cleaned))
+        key = self.answers.cache.key("answer", self.pipeline_id(), chosen, {None: "auto", True: "cmp", False: "nocmp"}[compare], query_hash(u.cleaned))
         box: dict = {}
 
         async def compute():
-            resp = await self._guarded(query, user_id, providers)
+            resp = await self._guarded(query, user_id, providers, compare)
             box["resp"] = resp
             return resp.model_dump(mode="json"), self.cache_ttl(resp)
         value, how, age = await self.answers.fetch(key, compute)
@@ -155,13 +158,13 @@ class Orchestrator:
             log.exception("cloud routing failed; falling back to the default")
             understanding.route = None
 
-    async def _guarded(self, query: str, user_id: str, providers: list[str] | None = None) -> AskResponse:
+    async def _guarded(self, query: str, user_id: str, providers: list[str] | None = None, compare: bool | None = None) -> AskResponse:
         """Never raises and never takes longer than ASK_TIMEOUT_S: any failure becomes a degraded answer, not an HTTP 500."""
         started = time.perf_counter()
         understanding = understand(query)
         self._plan(understanding, providers)
         try:
-            return await asyncio.wait_for(self._ask(query, user_id, understanding), settings.ask_timeout_s)
+            return await asyncio.wait_for(self._ask(query, user_id, understanding, compare), settings.ask_timeout_s)
         except asyncio.TimeoutError:
             reason = f"the request exceeded the {settings.ask_timeout_s:.0f}s limit"
         except Exception as exc:  # a bug or an outage anywhere in the graph still yields an answer
@@ -182,21 +185,49 @@ class Orchestrator:
                            warnings=[f"Degraded answer: {reason}."] + extra, degraded=True, latency_ms=total, understanding=u.as_dict(),
                            timings_ms={"total": total})
 
-    async def _ask(self, query: str, user_id: str, understanding: Understanding) -> AskResponse:
-        started = time.perf_counter()
-        token = set_focus(understanding)
+    def _plan_comparison(self, understanding: Understanding, compare: bool | None) -> dict | None:
+        if self.comparator is None:
+            return None
         try:
+            return self.comparator.plan(understanding, compare)
+        except Exception:
+            log.exception("comparison planning failed")
+            return None
+
+    async def _compare(self, query: str, understanding: Understanding, plan: dict):
+        """The comparator's cards. Never raises: a failure here must not touch the main answer."""
+        try:
+            return await self.comparator.run(query, understanding, plan)
+        except Exception:
+            log.exception("comparison failed")
+            return None
+
+    async def _ask(self, query: str, user_id: str, understanding: Understanding, compare: bool | None = None) -> AskResponse:
+        started = time.perf_counter()
+        plan = self._plan_comparison(understanding, compare)
+        token = set_focus(understanding)
+        cmp_task = None
+        try:
+            if plan is not None:  # the comparison runs alongside the main pipeline, so it adds the slowest card's time, not the sum
+                cmp_task = asyncio.create_task(self._compare(query, understanding, plan))
             state = await self.graph.ainvoke({"query": query, "user_id": user_id, "understanding": understanding})
+        except BaseException:
+            if cmp_task is not None:
+                cmp_task.cancel()
+            raise
         finally:
             reset_focus(token)
+        comparison = await cmp_task if cmp_task is not None else None
         gate, outputs = state["gate"], state.get("outputs", [])
         warnings = list(gate.warnings)
         timings = dict(state.get("timings", {}))
+        if comparison is not None:
+            timings["compare"] = comparison.latency_ms  # runs in parallel with the experts: not added to the total
         if not gate.executed:
             total = round((time.perf_counter() - started) * 1000, 1)
             return AskResponse(request_id=str(uuid.uuid4()), query=query, gate=gate, experts=[], answer=GREETING, confidence=1.0,
                                citations=[], warnings=warnings, latency_ms=total, understanding=understanding.as_dict(),
-                               timings_ms={**timings, "total": total})
+                               timings_ms={**timings, "total": total}, comparison=comparison)
         judge_started = time.perf_counter()
         judged = judge(outputs, gate.executed)
         warnings += [w for w in judged.warnings if w not in warnings]
@@ -213,4 +244,4 @@ class Orchestrator:
         total = round((time.perf_counter() - started) * 1000, 1)
         return AskResponse(request_id=str(uuid.uuid4()), query=query, gate=gate, experts=outputs, answer=answer,
                            confidence=confidence, citations=citations, warnings=warnings, degraded=degraded,
-                           latency_ms=total, understanding=understanding.as_dict(), timings_ms={**timings, "total": total})
+                           latency_ms=total, understanding=understanding.as_dict(), timings_ms={**timings, "total": total}, comparison=comparison)
