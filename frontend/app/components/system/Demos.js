@@ -11,7 +11,7 @@ import Typography from "@mui/material/Typography";
 import ChevronRight from "@mui/icons-material/ChevronRightRounded";
 import Replay from "@mui/icons-material/ReplayRounded";
 import {CountUp, EASE, InView, Segmented, useReduce} from "../motion";
-import {EXPERTS, GATE_NONE, GATE_SECOND, pct} from "../../lib/format";
+import {EXPERTS, GATE_NONE, GATE_SECOND, PROVIDERS, ROUTE_MODES, pct} from "../../lib/format";
 import {selectExperts} from "../../lib/guide";
 
 const BLUE = "#6f7cff", GREEN = "#2dd4a8", AMBER = "#ffb454", RED = "#ff6b6b";
@@ -53,6 +53,61 @@ export function StatusDemo({current}) {
         })}
       </Stack>
     </Panel>
+  );
+}
+
+/* ---------------------------------------------------------------- clouds */
+const ROUTE_EXAMPLES = [
+  ["How do I enable versioning on an S3 bucket?", "single", ["aws"], "S3 is a service only AWS has."],
+  ["Create an Azure Function with a timer trigger", "single", ["azure"], "Azure is named, and it is the one cloud with an installed-SDK expert."],
+  ["Compare Amazon S3 with Azure Blob Storage", "compare", ["azure", "aws"], "Two clouds named: each is searched for its own product."],
+  ["What is a CDN?", "all", ["azure", "aws", "gcp"], "No cloud named: every available cloud is consulted."],
+  ["What is the AWS equivalent of Azure Key Vault?", "all", ["azure", "aws", "gcp"], "“Equivalent” means look across clouds, even though two were named."],
+  ["How do I partition a BigQuery table?", "single", ["gcp"], "BigQuery is a service only Google Cloud has."],
+];
+export function CloudsDemo({docs}) {
+  const [i, setI] = useState(0);
+  const status = Object.fromEntries((docs || []).map((d) => [d.id, d]));
+  const [q, mode, ids, why] = ROUTE_EXAMPLES[i];
+  return (
+    <Stack spacing={2}>
+      <Panel title="Documentation servers right now" hint="Live from the backend. Each cloud is read through its own official MCP server.">
+        <Stack spacing={1}>
+          {Object.entries(PROVIDERS).map(([id, p]) => {
+            const s = status[id], ready = s?.available;
+            return (
+              <Box key={id} sx={{display: "flex", gap: 1.5, p: 1.25, borderRadius: 2.5, border: 1, borderColor: ready ? p.color : "divider", alignItems: "center"}}>
+                <Chip size="small" label={p.label} sx={{fontWeight: 700, bgcolor: p.color + "33", flexShrink: 0}} />
+                <Box sx={{minWidth: 0, flex: 1}}>
+                  <Typography variant="body2" sx={{fontWeight: 650}}>{p.docs}</Typography>
+                  <Typography variant="caption" color="text.secondary" sx={{overflowWrap: "anywhere"}}>{s ? (s.available ? `ready${s.avg_ms != null ? ` · ${s.avg_ms} ms average` : ""}` : s.note || "unavailable") : "waiting for the backend…"}</Typography>
+                </Box>
+                <Box sx={{width: 9, height: 9, borderRadius: "50%", bgcolor: ready ? GREEN : s ? AMBER : "text.disabled", flexShrink: 0}} aria-hidden="true" />
+              </Box>
+            );
+          })}
+        </Stack>
+      </Panel>
+      <Panel title="Try the router" hint="Pick a question to see which clouds it reads, and why.">
+        <Stack spacing={0.8} role="radiogroup" aria-label="Example questions">
+          {ROUTE_EXAMPLES.map(([text], k) => (
+            <Box key={text} component="button" type="button" role="radio" aria-checked={k === i} onClick={() => setI(k)}
+              sx={{textAlign: "left", font: "inherit", fontSize: 14, cursor: "pointer", p: 1.1, borderRadius: 2.5, color: "text.primary", bgcolor: k === i ? "action.selected" : "transparent", border: 1, borderColor: k === i ? "primary.main" : "divider", transition: "background-color .25s, border-color .25s"}}>{text}</Box>
+          ))}
+        </Stack>
+        <Box sx={{mt: 2, p: 1.5, borderRadius: 3, bgcolor: "action.hover"}}>
+          <Stack direction="row" spacing={1} sx={{alignItems: "center", flexWrap: "wrap", rowGap: 0.8}}>
+            <Chip size="small" color="primary" label={ROUTE_MODES[mode][0]} />
+            {ids.map((id) => {
+              const skipped = mode === "all" && status[id] && !status[id].available;
+              return <Chip key={id} size="small" variant={skipped ? "outlined" : "filled"} label={PROVIDERS[id].label + (skipped ? " (skipped)" : "")} sx={{fontWeight: 700, bgcolor: skipped ? undefined : PROVIDERS[id].color + "33", opacity: skipped ? 0.65 : 1}} />;
+            })}
+            <Chip size="small" variant="outlined" label={ids.length === 1 && ids[0] === "azure" ? "SDK expert used" : "SDK expert not used"} />
+          </Stack>
+          <Typography variant="body2" color="text.secondary" sx={{mt: 1}}>{why}</Typography>
+        </Box>
+      </Panel>
+    </Stack>
   );
 }
 

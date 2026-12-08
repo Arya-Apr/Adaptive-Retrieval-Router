@@ -12,6 +12,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import ExpandMore from "@mui/icons-material/ExpandMoreRounded";
 import MonitorHeart from "@mui/icons-material/MonitorHeartRounded";
+import Cloud from "@mui/icons-material/CloudRounded";
 import Search from "@mui/icons-material/ManageSearchRounded";
 import AltRoute from "@mui/icons-material/AltRouteRounded";
 import Bolt from "@mui/icons-material/BoltRounded";
@@ -22,10 +23,10 @@ import ErrorBoundary from "../ErrorBoundary";
 import SectionNav from "../SectionNav";
 import {Reveal, ScrollProgress} from "../motion";
 import Journey from "./Journey";
-import {CacheDemo, GateDemo, RetrievalDemo, SpeedDemo, StatusDemo} from "./Demos";
+import {CacheDemo, CloudsDemo, GateDemo, RetrievalDemo, SpeedDemo, StatusDemo} from "./Demos";
 import {GLOSSARY, liveValues} from "../../lib/guide";
 
-const C = {status: "#2dd4a8", retrieval: "#6f7cff", gate: "#ffb454", speed: "#ff8fa3", cache: "#8d99ff"};
+const C = {clouds: "#4da3ff", status: "#2dd4a8", retrieval: "#6f7cff", gate: "#ffb454", speed: "#ff8fa3", cache: "#8d99ff"};
 
 /** One section per thing the old header chips showed. `chip` is the exact text that used to be in the header. */
 const SECTIONS = [
@@ -38,6 +39,15 @@ const SECTIONS = [
     demo: (v) => <StatusDemo current={v.status} />,
   },
   {
+    id: "clouds", icon: Cloud, title: "Clouds: whose documentation is read", chip: "docs: Azure · AWS · Google Cloud",
+    lead: "Atlas answers about Azure, AWS and Google Cloud. Each cloud publishes its own official documentation server, so Atlas reads the real, current pages of the cloud you ask about instead of answering from the model's memory. A smart router decides which clouds a question needs.",
+    flow: ["The language step looks for evidence in your wording: a cloud name (“AWS”), a service only one cloud has (“S3”, “BigQuery”, “Key Vault”) or a code name (“boto3”, “gcloud”).", "One cloud is clearly meant: only its docs are read. Two or more are named: each is read and the answer compares them, with each cloud searched for its own product. None is named, or you asked for an equivalent: every available cloud is consulted.", "Clouds that cannot answer right now are skipped with a note when you named none. If you named one (or picked it with the chips under the question box), it is never swapped for another: the answer says what is wrong instead.", "The installed-SDK expert only knows Azure packages, so it is used for Azure questions only. For AWS and Google Cloud the answer comes from live documentation."],
+    options: [["One cloud", "The wording clearly points at one cloud."], ["Comparison", "Two or more clouds named: each is read, the answer compares them."], ["All clouds", "No cloud named, or “what is the AWS equivalent of…”: all available clouds are read."], ["Your choice", "You picked clouds with the chips: that overrides the wording."]],
+    current: (v) => v.clouds, where: "The “Clouds” row of “How your question was understood” shows the decision and the reasons. The status below shows which documentation servers are ready.",
+    note: "Azure and AWS documentation servers are public. Google's needs an API key; until one is set on the backend, Google Cloud questions explain that instead of answering, and “all clouds” skips Google. Quality depends on each server's search: AWS in particular sometimes returns a code-example page before the user guide.",
+    demo: (v, h) => <CloudsDemo docs={h?.docs} />,
+  },
+  {
     id: "retrieval", icon: Search, title: "Retrieval: how evidence is found", chip: "retrieval: hybrid + rerank",
     lead: "Before anything can be answered, the system has to find the few reference entries that matter among 256 indexed docstrings of the installed Azure SDK. “Hybrid + rerank” is the name of the way it does that: two different searches are combined, and a more careful model then re-orders the shortlist.",
     flow: ["BM25 keyword search (SQLite FTS5, with stemming) is unbeatable on exact names like a class or method, but blind to paraphrases.", "Vector search (BAAI/bge-small-en-v1.5 embeddings, stored in Qdrant) finds entries with the same meaning even when the words differ, but can miss exact identifiers.", "Reciprocal rank fusion merges the two top-20 lists: items both searches like rise to the top, with no score tuning needed.", "A cross-encoder reranker (ms-marco-MiniLM-L-6-v2) then reads your question together with each candidate and re-scores them. The top 5 go to the SDK expert."],
@@ -47,7 +57,7 @@ const SECTIONS = [
   },
   {
     id: "gate", icon: AltRoute, title: "The gate: who works on your question", chip: "gate: finetuned",
-    lead: "Atlas has three expert agents: an SDK expert (the installed Azure packages), a live-docs expert (current Microsoft Learn pages) and a synthesis expert (compares the two). Running all of them for every question would be slow and wasteful, so a gate scores each one for your question and only the best fit does any work. That is what “mixture of experts” means here.",
+    lead: "Atlas has three expert agents: an SDK expert (the installed Azure packages), a live-docs expert (current official docs of the clouds the router chose) and a synthesis expert (compares the two for Azure questions). Running all of them for every question would be slow and wasteful, so a gate scores each one for your question and only the best fit does any work. That is what “mixture of experts” means here.",
     flow: ["The gate gives each expert a score from 0 to 100%.", "If the best score is under 30%, no expert runs (small talk, off-topic).", "The best expert runs. A second one joins only if it also scores 50% or more. Synthesis, when it wins, runs alone and calls the other two itself.", "A rule-based safety net can override the gate. For example, a clear learning question can never be sent to “no expert”. The override is shown in the Routing panel when it happens."],
     options: [["Fine-tuned", "Qwen3-0.6B with a LoRA adapter, trained on 120 labelled questions to output the three scores. Fast, and its scores are trained probabilities. This is the default."], ["Prompted model", "A general model asked to score. Slower; its scores are its own estimates."], ["Rules", "Regex rules. The baseline, and the fallback if the others are unavailable."]],
     current: (v) => v.gate, where: "The Routing panel of every answer shows each expert's score against the 30% and 50% lines. Decisions are cached for 24 hours.",
@@ -139,10 +149,10 @@ export default function SystemGuide() {
               What the system is doing, <Box component="span" sx={{background: "linear-gradient(90deg,#8d99ff,#2dd4a8 60%,#ffb454)", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent"}}>in plain words.</Box>
             </Typography>
             <Typography color="text.secondary" sx={{mt: 2.5, maxWidth: 720, fontSize: {xs: "1.02rem", md: "1.2rem"}}}>
-              Five settings decide how fast and how well a question is answered. Each has a live value from the running backend, an explanation, and something you can play with.
+              Six settings decide where an answer comes from, and how fast and how well it arrives. Each has a live value from the running backend, an explanation, and something you can play with.
             </Typography>
           </Reveal>
-          <Box sx={{display: "grid", gap: 2, mt: 5, gridTemplateColumns: {xs: "minmax(0,1fr)", sm: "repeat(2,minmax(0,1fr))", lg: "repeat(5,minmax(0,1fr))"}}}>
+          <Box sx={{display: "grid", gap: 2, mt: 5, gridTemplateColumns: {xs: "minmax(0,1fr)", sm: "repeat(2,minmax(0,1fr))", lg: "repeat(3,minmax(0,1fr))"}}}>
             {SECTIONS.map((s, i) => {
               const Icon = s.icon, color = C[s.id];
               return (

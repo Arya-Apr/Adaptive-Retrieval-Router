@@ -9,14 +9,18 @@ import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import Send from "@mui/icons-material/ArrowUpwardRounded";
 import Stop from "@mui/icons-material/StopRounded";
+import Tooltip from "@mui/material/Tooltip";
 import {Segmented} from "./motion";
+import {PROVIDERS} from "../lib/format";
 
 export const EXAMPLES = [
   ["Where do I start?", "I want to learn about Azure AI, which document should I refer first?"],
-  ["SDK how-to", "How do I upload a blob with the Python SDK?"],
+  ["AWS how-to", "How do I enable versioning on an S3 bucket?"],
+  ["Google Cloud", "How do I partition a BigQuery table?"],
+  ["Compare clouds", "Compare Amazon S3 with Azure Blob Storage"],
+  ["Equivalent", "What is the AWS equivalent of Azure Key Vault?"],
   ["Troubleshoot", "Why does upload_blob raise ResourceExistsError?"],
-  ["Compare", "Compare the Python SDK's credential classes with current Azure authentication guidance"],
-  ["Latest", "What are the latest Azure storage redundancy options?"],
+  ["Latest", "What's new in Amazon Bedrock?"],
 ];
 const MAX = 2000;
 
@@ -24,11 +28,34 @@ function Key({children}) {
   return <Box component="kbd" sx={{font: "inherit", fontSize: 11.5, fontWeight: 600, px: 0.7, py: 0.1, borderRadius: 1, border: 1, borderColor: "divider", bgcolor: "action.hover", color: "text.secondary"}}>{children}</Box>;
 }
 
+/** "Auto" lets the smart router decide from the wording; picking clouds overrides it. A cloud whose docs are not set up is still selectable (the answer explains why). */
+function CloudPicker({clouds, onChange, docs, disabled}) {
+  const status = Object.fromEntries((docs || []).map((d) => [d.id, d]));
+  const toggle = (id) => onChange(clouds.includes(id) ? clouds.filter((c) => c !== id) : [...clouds, id]);
+  return (
+    <Box role="group" aria-label="Which clouds to search" sx={{display: "flex", alignItems: "center", gap: 0.9, px: {xs: 1.5, md: 2.25}, pb: 1.25, overflowX: "auto", scrollbarWidth: "none", "&::-webkit-scrollbar": {display: "none"}}}>
+      <Typography variant="caption" color="text.secondary" sx={{flexShrink: 0, mr: 0.3}}>Search in</Typography>
+      <Chip size="small" label="Auto" clickable disabled={disabled} color={clouds.length === 0 ? "primary" : "default"} variant={clouds.length === 0 ? "filled" : "outlined"}
+        onClick={() => onChange([])} aria-pressed={clouds.length === 0} sx={{flexShrink: 0, height: 28}} />
+      {Object.entries(PROVIDERS).map(([id, p]) => {
+        const on = clouds.includes(id), s = status[id], off = s && !s.available;
+        return (
+          <Tooltip key={id} title={off ? (s.note || "Documentation for this cloud is not available right now") : `Read only ${p.docs}`}>
+            <Chip size="small" label={p.label + (off ? " ⚠" : "")} clickable disabled={disabled} onClick={() => toggle(id)} aria-pressed={on} variant={on ? "filled" : "outlined"}
+              sx={{flexShrink: 0, height: 28, borderColor: on ? p.color : undefined, bgcolor: on ? p.color + "33" : undefined, color: "text.primary", fontWeight: on ? 700 : 500}} />
+          </Tooltip>
+        );
+      })}
+      <Typography variant="caption" color="text.secondary" sx={{flexShrink: 0, ml: 0.5}}>{clouds.length === 0 ? "the router decides from your wording" : "your choice overrides the router"}</Typography>
+    </Box>
+  );
+}
+
 /**
  * The question box: one surface (mode switch, text, shortcuts, examples, send), no floating label and no nested outline.
  * The whole surface lights up while the text has focus. Enter sends, Shift+Enter inserts a new line.
  */
-export default function Composer({value, onChange, mode, onMode, onSubmit, onCancel, running}) {
+export default function Composer({value, onChange, mode, onMode, onSubmit, onCancel, running, clouds = [], onClouds, docs}) {
   const ref = useRef(null);
   const ok = value.trim().length >= 2;
   const send = () => { if (ok && !running) onSubmit(value, mode); };
@@ -56,11 +83,12 @@ export default function Composer({value, onChange, mode, onMode, onSubmit, onCan
       </Box>
 
       <InputBase multiline fullWidth minRows={2} maxRows={9} inputRef={ref} value={value} onChange={(e) => onChange(e.target.value)}
-        placeholder={mode === "ask" ? "Ask anything about the Azure SDK or Azure services…" : "Search the indexed Azure SDK reference…"}
+        placeholder={mode === "ask" ? "Ask about Azure, AWS or Google Cloud…" : "Search the indexed Azure SDK reference, plus the docs of any cloud you name…"}
         slotProps={{input: {"aria-label": "Your question", maxLength: MAX, onKeyDown: (e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }}}}
         sx={{px: {xs: 2, md: 2.75}, pt: 1.5, pb: 1.25, fontSize: {xs: 16, md: 18}, lineHeight: 1.6, alignItems: "flex-start", color: "text.primary",
           "& textarea": {resize: "none", caretColor: (t) => t.palette.primary.main}, "& textarea::placeholder": {color: "text.secondary", opacity: 0.7}}} />
 
+      {mode === "ask" && onClouds && <CloudPicker clouds={clouds} onChange={onClouds} docs={docs} disabled={running} />}
       <Divider />
       <Box sx={{display: "flex", flexDirection: {xs: "column", md: "row"}, alignItems: {xs: "stretch", md: "center"}, gap: {xs: 1.25, md: 2}, px: {xs: 1.5, md: 2.25}, py: 1.5}}>
         <Box role="group" aria-label="Example questions"

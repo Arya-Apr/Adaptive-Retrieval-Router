@@ -25,6 +25,7 @@ export default function Page() {
   const [tab, setTab] = useState("ask");
   const [query, setQuery] = useState("");
   const [mode, setMode] = useState("ask");
+  const [clouds, setClouds] = useState([]);  // [] = automatic: the router decides from the wording
   const [drawer, setDrawer] = useState(false);
   const [showTop, setShowTop] = useState(false);
   const health = useHealth();
@@ -40,7 +41,7 @@ export default function Page() {
     if (state.phase === "done") { resultRef.current?.scrollIntoView({behavior: "smooth", block: "start"}); setTimeout(() => heading.current?.focus({preventScroll: true}), 400); }
   }, [state.phase, state.data]);
 
-  const submit = (q, m = mode) => { setQuery(q); setMode(m); setTab("ask"); run(q, m); };
+  const submit = (q, m = mode) => { setQuery(q); setMode(m); setTab("ask"); run(q, m, clouds); };
   const running = state.phase === "running";
   return (
     <Box sx={{overflowX: "clip"}}>
@@ -51,14 +52,14 @@ export default function Page() {
         <AnimatePresence mode="wait" initial={false}><ViewTransition key={tab}>
         {tab === "dashboard" ? <ErrorBoundary><Dashboard /></ErrorBoundary> : <>
           <Hero />
-          <Composer value={query} onChange={setQuery} mode={mode} onMode={setMode} onSubmit={submit} onCancel={cancel} running={running} />
+          <Composer value={query} onChange={setQuery} mode={mode} onMode={setMode} onSubmit={submit} onCancel={cancel} running={running} clouds={clouds} onClouds={setClouds} docs={health?.docs} />
           <Box aria-live="polite" sx={{position: "absolute", width: "1px", height: "1px", overflow: "hidden", clip: "rect(0 0 0 0)"}}>{running ? "Working on your question." : state.phase === "done" ? "Answer ready." : state.phase === "error" ? state.error.message : ""}</Box>
           <AnimatePresence initial={false}>{running && (
             <motion.div key="working" initial={{opacity: 0, y: 14}} animate={{opacity: 1, y: 0}} exit={{opacity: 0, y: -8, transition: {duration: 0.2}}} transition={{duration: 0.4, ease: EASE}}>
               <Working elapsed={elapsed} mode={mode} />
             </motion.div>)}</AnimatePresence>
           {state.phase === "error" && (
-            <Alert severity="error" sx={{mt: 4, borderRadius: 3}} action={state.error.kind !== "invalid" && <Button color="inherit" size="small" onClick={() => run(state.query, state.mode)}>Try again</Button>}>
+            <Alert severity="error" sx={{mt: 4, borderRadius: 3}} action={state.error.kind !== "invalid" && <Button color="inherit" size="small" onClick={() => run(state.query, state.mode, state.providers)}>Try again</Button>}>
               <Typography sx={{fontWeight: 700}}>{state.error.message}</Typography>
               {state.error.kind === "server" && <Typography variant="body2">The backend returned an error. Your question was not lost; it is still in the box above.</Typography>}
             </Alert>)}

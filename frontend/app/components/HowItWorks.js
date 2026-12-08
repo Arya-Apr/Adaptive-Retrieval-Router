@@ -9,9 +9,9 @@ import Verified from "@mui/icons-material/VerifiedRounded";
 import {Reveal} from "./motion";
 
 const STEPS = [
-  [Psychology, "1. Understand", "Typos repaired, filler stripped, intent and Azure services detected. Deterministic and instant.", "#8d99ff"],
-  [AltRoute, "2. Route", "A fine-tuned gate scores the SDK, live-docs and synthesis experts and activates only what the question needs.", "#2dd4a8"],
-  [Hub, "3. Retrieve", "Hybrid BM25 + vector search with reranking over the installed SDK, plus Microsoft Learn read live.", "#ffb454"],
+  [Psychology, "1. Understand", "Typos repaired, filler stripped, intent, cloud providers and services detected. Deterministic and instant.", "#8d99ff"],
+  [AltRoute, "2. Route", "A smart router picks the cloud(s) to read, and a fine-tuned gate activates only the experts the question needs.", "#2dd4a8"],
+  [Hub, "3. Retrieve", "Hybrid search over the installed Azure SDK, plus the official Azure, AWS and Google Cloud docs read live over MCP.", "#ffb454"],
   [Verified, "4. Verify and cite", "Every cited symbol is checked against the installed package. Citations come only from evidence tools returned.", "#ff8fa3"],
 ];
 

@@ -1,9 +1,20 @@
 export const EXPERTS = {
-  sdk: {label: "SDK expert", blurb: "Installed azure-* packages: hybrid retrieval, then symbol verification", color: "#6f7cff"},
-  live: {label: "Live docs expert", blurb: "Current Microsoft Learn pages, searched and read over MCP", color: "#2dd4a8"},
+  sdk: {label: "SDK expert", blurb: "Installed azure-* packages (Azure questions only): hybrid retrieval, then symbol verification", color: "#6f7cff"},
+  live: {label: "Live docs expert", blurb: "Current official docs of the clouds the question is about (Microsoft Learn, AWS, Google Cloud), searched and read over MCP", color: "#2dd4a8"},
   synthesis: {label: "Synthesis expert", blurb: "Compares what the SDK has with what the docs say", color: "#ffb454"},
 };
-export const SOURCES = {"azure-sdk": "Installed SDK", "microsoft-learn": "Microsoft Learn"};
+export const SOURCES = {"azure-sdk": "Installed SDK", "microsoft-learn": "Microsoft Learn", "aws-docs": "AWS documentation", "google-cloud-docs": "Google Cloud documentation"};
+export const PROVIDERS = {
+  azure: {label: "Azure", name: "Microsoft Azure", docs: "Microsoft Learn", color: "#4da3ff"},
+  aws: {label: "AWS", name: "Amazon Web Services", docs: "AWS documentation", color: "#ffb454"},
+  gcp: {label: "Google Cloud", name: "Google Cloud", docs: "Google Cloud documentation", color: "#ff8fa3"},
+};
+export const ROUTE_MODES = {
+  single: ["One cloud", "The wording clearly points at one cloud, so only its documentation is read."],
+  compare: ["Comparison", "Two or more clouds are named, so each is read and the answer compares them."],
+  all: ["All clouds", "No cloud was named (or you asked for equivalents), so every available cloud is consulted."],
+  chosen: ["Your choice", "You picked the clouds, which overrides what the wording suggests."],
+};
 export const GATE_NONE = 0.3, GATE_SECOND = 0.5, LOW_CONFIDENCE = 0.35;
 export const INTENTS = {
   learn: ["Learning path", "Wants a starting point"], compare: ["Comparison", "Compares options or SDK vs docs"],

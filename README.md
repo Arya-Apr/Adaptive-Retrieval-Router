@@ -1,6 +1,6 @@
 # Adaptive Retrieval Router
 
-Azure Python developers often need to answer two different questions in the same search: what their installed SDK supports and what Microsoft recommends today. Atlas uses a Next.js interface and a single FastAPI/LangGraph workflow to choose where to look.
+Atlas answers cloud questions about **Azure, AWS and Google Cloud** from each provider's own current documentation, and for Azure also from the Python SDK installed on this machine. A Next.js interface and a FastAPI/LangGraph backend decide where to look: a smart router picks the cloud(s), a gate picks the experts, and every answer cites what was actually read.
 
 | Decision | What the router does | Example query |
 |---|---|---|
@@ -9,7 +9,28 @@ Azure Python developers often need to answer two different questions in the same
 | `MCP` | Searches current documentation through the public Microsoft Learn MCP server. | “What is the latest Azure storage pricing?” |
 | `HYBRID` | Searches both sources and merges up to ten citations. | “Compare my installed identity client with the latest guidance.” |
 
-If Microsoft Learn is unavailable during a hybrid search, Atlas returns the indexed matches with a warning.
+If a documentation source is unavailable during a hybrid search, Atlas returns the indexed matches with a warning.
+
+## Clouds and the smart router
+
+Each cloud is read through its **own official documentation MCP server**, so no custom server had to be built:
+
+| Cloud | Server | Access |
+|---|---|---|
+| Azure | Microsoft Learn MCP, `https://learn.microsoft.com/api/mcp` | public |
+| AWS | AWS Knowledge MCP, `https://knowledge-mcp.global.api.aws` | public, no AWS account |
+| Google Cloud | Google Developer Knowledge MCP, `https://developerknowledge.googleapis.com/mcp` | **needs an API key** (`GOOGLE_DEVELOPER_KNOWLEDGE_API_KEY`) |
+
+The router (`src/adaptive_router/router.py`, with detection in `providers.py`) works from evidence in the wording (a cloud name, a service only one cloud has such as S3 or BigQuery, a code name such as `boto3` or `gcloud`) and from the live health of each source:
+
+- **one cloud** clearly meant -> only its docs are read;
+- **two or more named** -> each is read, each searched for its own product ("Compare S3 with Azure Blob Storage" asks AWS about S3 and Azure about Blob Storage), and the answer compares them;
+- **none named, or an "equivalent / alternative" question** -> every available cloud is consulted; clouds that cannot answer are skipped with a note;
+- **chosen in the UI** (Auto / Azure / AWS / Google Cloud chips, or `"providers": ["aws"]` in `POST /v1/ask`) -> exactly those, overriding the wording. A named or chosen cloud is never silently swapped for another: if it cannot answer, the answer says why.
+
+Limits to know: the installed-SDK expert and the offline fallback only cover Azure packages, so AWS and Google Cloud answers are live-documentation only (indexing boto3 and google-cloud references would be a separate piece of work). Answer quality for those clouds is bounded by each server's search; AWS in particular sometimes ranks a CLI code-example page above the user guide.
+
+**Google Cloud setup.** Enable the *Developer Knowledge API* in a Google Cloud project, create an API key restricted to that API, then start the backend with `GOOGLE_DEVELOPER_KNOWLEDGE_API_KEY=<key>`. Without it, `/health` reports Google as not configured, "all clouds" questions skip it, and a question that is clearly about Google Cloud returns an explanation instead of an answer. The Google adapter's parsing was written from Google's published documentation and tested against sample payloads; it has not been run against the live Google server (no key was available when it was built).
 
 ## Run locally
 
@@ -95,7 +116,7 @@ The live adapter initializes an MCP session, discovers the search tool and accep
 | Expert | Owns | Tools |
 |---|---|---|
 | `sdk` | the Phase 1 hybrid + rerank retrieval | `search_sdk`, `inspect_sdk` (resolves a symbol in the *installed* package and returns its real signature) |
-| `live` | the Microsoft Learn MCP adapter | `search_learn`, `fetch_page` (reads a result page; only result numbers are accepted, never URLs) |
+| `live` | the documentation adapters (Microsoft Learn, AWS Knowledge, Google Developer Knowledge) chosen by the router | `search_learn`, `fetch_page` (reads a result page; only result numbers are accepted, never URLs) |
 | `synthesis` | comparison queries only; runs after the other two and merges their evidence | `read_evidence` |
 
 3. **Judge.** Deterministic, no model call. It prefers a confident comparison, otherwise shows each expert's answer under its own label; flags low-confidence answers instead of asserting them; discounts overall confidence when an activated expert failed; and renumbers every `[n]` marker into one global citation list, one entry per distinct URL.

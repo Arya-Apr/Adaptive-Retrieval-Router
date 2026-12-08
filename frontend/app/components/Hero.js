@@ -26,12 +26,12 @@ export default function Hero() {
           {[["Mixture of experts", "gate"], ["Hybrid retrieval", "retrieval"], ["Verified citations", "journey"]].map(([l, to]) => <Chip key={l} component={NextLink} href={`/system#${to}`} clickable size="small" variant="outlined" label={l} />)}
         </Stack>
         <Typography variant="h1" sx={{fontSize: {xs: "2.6rem", md: "4.6rem"}}}>
-          Ask about Azure.<br />
+          Ask about any cloud.<br />
           <Box component="span" sx={{background: "linear-gradient(90deg,#8d99ff,#2dd4a8 60%,#ffb454)", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent"}}>Watch it think.</Box>
         </Typography>
         <Typography color="text.secondary" sx={{mt: 3, fontSize: {xs: "1.05rem", md: "1.25rem"}, maxWidth: 680}}>
-          Your question is understood, routed to expert agents over the Azure SDK installed here and live Microsoft Learn, verified, and answered with sources.
-          Every stage is inspectable.
+          Azure, AWS or Google Cloud: your question is understood, a smart router picks which cloud's official documentation to read, expert agents
+          answer from it with sources, and every stage is inspectable.
         </Typography>
       </Box>
     </Box>
