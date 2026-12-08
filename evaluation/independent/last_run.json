@@ -1,0 +1,1493 @@
+{
+ "summary": {
+  "when": "2026-12-08 21:13",
+  "commit": "e539c75",
+  "api": "http://localhost:8000",
+  "cards": false,
+  "note": "LLM output varies run to run; read the per-question rows, not only the totals.",
+  "all": {
+   "questions": 40,
+   "route_ok": {
+    "k": 36,
+    "n": 36,
+    "rate": 1.0,
+    "ci95": [
+     0.904,
+     1.0
+    ]
+   },
+   "source_ok": {
+    "k": 34,
+    "n": 36,
+    "rate": 0.9444444444444444,
+    "ci95": [
+     0.819,
+     0.985
+    ]
+   },
+   "mentions_ok": {
+    "k": 29,
+    "n": 37,
+    "rate": 0.7837837837837838,
+    "ci95": [
+     0.628,
+     0.886
+    ]
+   },
+   "abstain_ok": {
+    "k": 2,
+    "n": 3,
+    "rate": 0.6666666666666666,
+    "ci95": [
+     0.208,
+     0.939
+    ]
+   },
+   "wrongly_abstained": {
+    "k": 1,
+    "n": 37,
+    "rate": 0.02702702702702703,
+    "ci95": [
+     0.005,
+     0.138
+    ]
+   },
+   "claims_supported": {
+    "k": 40,
+    "n": 51,
+    "rate": 0.7843137254901961,
+    "ci95": [
+     0.654,
+     0.875
+    ]
+   },
+   "answers_fully_supported": {
+    "k": 27,
+    "n": 37,
+    "rate": 0.7297297297297297,
+    "ci95": [
+     0.57,
+     0.846
+    ]
+   },
+   "unverifiable_claims": 0,
+   "uncited_sentences": 75,
+   "latency_s": {
+    "p50": 3.0,
+    "p95": 3.0,
+    "uncached_n": 1
+   },
+   "degraded": 0
+  },
+  "by_author": {
+   "assistant": {
+    "questions": 40,
+    "route_ok": {
+     "k": 36,
+     "n": 36,
+     "rate": 1.0,
+     "ci95": [
+      0.904,
+      1.0
+     ]
+    },
+    "source_ok": {
+     "k": 34,
+     "n": 36,
+     "rate": 0.9444444444444444,
+     "ci95": [
+      0.819,
+      0.985
+     ]
+    },
+    "mentions_ok": {
+     "k": 29,
+     "n": 37,
+     "rate": 0.7837837837837838,
+     "ci95": [
+      0.628,
+      0.886
+     ]
+    },
+    "abstain_ok": {
+     "k": 2,
+     "n": 3,
+     "rate": 0.6666666666666666,
+     "ci95": [
+      0.208,
+      0.939
+     ]
+    },
+    "wrongly_abstained": {
+     "k": 1,
+     "n": 37,
+     "rate": 0.02702702702702703,
+     "ci95": [
+      0.005,
+      0.138
+     ]
+    },
+    "claims_supported": {
+     "k": 40,
+     "n": 51,
+     "rate": 0.7843137254901961,
+     "ci95": [
+      0.654,
+      0.875
+     ]
+    },
+    "answers_fully_supported": {
+     "k": 27,
+     "n": 37,
+     "rate": 0.7297297297297297,
+     "ci95": [
+      0.57,
+      0.846
+     ]
+    },
+    "unverifiable_claims": 0,
+    "uncited_sentences": 75,
+    "latency_s": {
+     "p50": 3.0,
+     "p95": 3.0,
+     "uncached_n": 1
+    },
+    "degraded": 0
+   }
+  }
+ },
+ "rows": [
+  {
+   "id": "az-01",
+   "author": "assistant",
+   "kind": "troubleshoot",
+   "query": "I keep getting ResourceExistsError when I call upload_blob a second time with the same name, what do I do?",
+   "answer": "The `ResourceExistsError` occurs because the blob already exists. To avoid this, check if the blob exists before uploading, or use the `overwrite=True` parameter in `upload_blob` if you intend to replace the existing blob [1].",
+   "latency_s": 0.0092,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "azure"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": true,
+   "abstained": false,
+   "grounded": {
+    "claims": 1,
+    "supported": 1,
+    "unsupported": 0,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 1.0,
+    "fully_supported": true,
+    "uncited_sentences": 1,
+    "unsupported_claims": []
+   },
+   "n_citations": 1
+  },
+  {
+   "id": "az-02",
+   "author": "assistant",
+   "kind": "howto",
+   "query": "How can I give someone temporary read access to a single blob without sharing my account key?",
+   "answer": "To give someone temporary read access to a single blob without sharing your account key, you can generate a Shared Access Signature (SAS) token with read permissions using the `AccountSasPermissions` class [1]. This SAS token can then be shared with the user to grant them temporary access to the blob.",
+   "latency_s": 0.0047,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "azure"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": true,
+   "abstained": false,
+   "grounded": {
+    "claims": 1,
+    "supported": 0,
+    "unsupported": 1,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 0.0,
+    "fully_supported": false,
+    "uncited_sentences": 1,
+    "unsupported_claims": [
+     {
+      "text": "To give someone temporary read access to a single blob without sharing your account key, you can generate a Shared Access Signature (SAS) token with read permissions using the `AccountSasPermissions` class [1].",
+      "refs": [
+       1
+      ],
+      "reason": "only 54% of its content words appear in the cited source"
+     }
+    ]
+   },
+   "n_citations": 1
+  },
+  {
+   "id": "az-03",
+   "author": "assistant",
+   "kind": "concept",
+   "query": "What's the difference between hot, cool and archive access tiers in blob storage?",
+   "answer": "The **hot tier** is for data that is accessed or modified frequently, with the highest storage costs and lowest access costs. The **cool tier** is for infrequently accessed data, with lower storage costs and higher access costs, and requires a minimum of 30 days of storage. The **archive tier** is for rarely accessed data with flexible latency requirements, has the lowest storage costs, and requires a minimum of 180 days of storage [1].",
+   "latency_s": 0.0028,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "azure"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": true,
+   "abstained": false,
+   "grounded": {
+    "claims": 1,
+    "supported": 1,
+    "unsupported": 0,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 1.0,
+    "fully_supported": true,
+    "uncited_sentences": 2,
+    "unsupported_claims": []
+   },
+   "n_citations": 1
+  },
+  {
+   "id": "az-04",
+   "author": "assistant",
+   "kind": "howto",
+   "query": "In Python, how do I read a blob straight into memory instead of saving it to disk?",
+   "answer": "(low confidence) To read a blob straight into memory, use `BlobClient.download_blob()` to get a `StorageStreamDownloader`, then access its content as text or bytes directly without saving to disk [2]. For text, you can also use `StorageStreamDownloader.content_as_text()` if applicable [1].",
+   "latency_s": 3.0295,
+   "cached": false,
+   "degraded": false,
+   "searched": [
+    "azure"
+   ],
+   "warnings": [
+    "deprecated in the installed SDK: StorageStreamDownloader.content_as_text",
+    "Installed SDK answer is low confidence (0.28)"
+   ],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": true,
+   "abstained": false,
+   "grounded": {
+    "claims": 2,
+    "supported": 2,
+    "unsupported": 0,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 1.0,
+    "fully_supported": true,
+    "uncited_sentences": 0,
+    "unsupported_claims": []
+   },
+   "n_citations": 2
+  },
+  {
+   "id": "az-05",
+   "author": "assistant",
+   "kind": "howto",
+   "query": "Is there a way to auto-delete blobs after 30 days?",
+   "answer": "No, there is no direct method in the provided candidates to auto-delete blobs after 30 days. The available methods only allow marking blobs for deletion [2] or restoring soft-deleted blobs [1], but not setting up automatic deletion based on time.",
+   "latency_s": 0.0038,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "azure"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": false,
+   "abstained": false,
+   "grounded": {
+    "claims": 1,
+    "supported": 1,
+    "unsupported": 0,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 1.0,
+    "fully_supported": true,
+    "uncited_sentences": 1,
+    "unsupported_claims": []
+   },
+   "n_citations": 2
+  },
+  {
+   "id": "az-06",
+   "author": "assistant",
+   "kind": "howto",
+   "query": "How do I authenticate to Blob Storage from my laptop without a connection string, using the login I already did with az login?",
+   "answer": "To authenticate to Blob Storage from your laptop using the login you did with `az login`, you can use the `BlobClient` class with a credential that leverages the Azure CLI authentication context. This typically involves using the `DefaultAzureCredential` from `azure.identity`, which will automatically use the credentials from `az login` [1].",
+   "latency_s": 0.0076,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "azure"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": true,
+   "abstained": false,
+   "grounded": {
+    "claims": 1,
+    "supported": 0,
+    "unsupported": 1,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 0.0,
+    "fully_supported": false,
+    "uncited_sentences": 1,
+    "unsupported_claims": [
+     {
+      "text": "This typically involves using the `DefaultAzureCredential` from `azure.identity`, which will automatically use the credentials from `az login` [1].",
+      "refs": [
+       1
+      ],
+      "reason": "not in the cited source: `DefaultAzureCredential`; only 50% of its content words appear in the cited source"
+     }
+    ]
+   },
+   "n_citations": 1
+  },
+  {
+   "id": "az-07",
+   "author": "assistant",
+   "kind": "lookup",
+   "query": "What does BlobServiceClient.get_blob_client need as arguments?",
+   "answer": "The `BlobServiceClient.get_blob_client` method requires the name of the blob as an argument. This method returns a `BlobClient` instance that can be used to interact with the specific blob [1].",
+   "latency_s": 0.0034,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "azure"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": false,
+   "abstained": false,
+   "grounded": {
+    "claims": 1,
+    "supported": 1,
+    "unsupported": 0,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 1.0,
+    "fully_supported": true,
+    "uncited_sentences": 1,
+    "unsupported_claims": []
+   },
+   "n_citations": 1
+  },
+  {
+   "id": "az-08",
+   "author": "assistant",
+   "kind": "troubleshoot",
+   "query": "Azure Functions keeps timing out after 5 minutes on the consumption plan, can I raise that?",
+   "answer": "Azure Functions on the consumption plan have a default timeout of 5 minutes, which cannot be increased through configuration [1]. If your function is timing out, it may be due to long-running operations or issues with dependencies like slow storage accounts or throttling content shares. To resolve this, optimize your function's performance, reduce execution time, or consider using a different plan like the premium plan that allows longer timeouts.",
+   "latency_s": 0.0075,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "azure"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": false,
+   "abstained": false,
+   "grounded": {
+    "claims": 1,
+    "supported": 1,
+    "unsupported": 0,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 1.0,
+    "fully_supported": true,
+    "uncited_sentences": 2,
+    "unsupported_claims": []
+   },
+   "n_citations": 1
+  },
+  {
+   "id": "az-09",
+   "author": "assistant",
+   "kind": "concept",
+   "query": "What is an Azure Service Bus topic and when would I pick it over a queue?",
+   "answer": "An Azure Service Bus topic is a messaging entity that enables a publish/subscribe model, allowing messages to be sent to multiple subscriptions [1]. You would pick a topic over a queue when you need to broadcast messages to multiple recipients or applications, as topics support a one-to-many communication pattern, whereas queues are used for point-to-point communication [1].",
+   "latency_s": 0.0043,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "azure"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": true,
+   "abstained": false,
+   "grounded": {
+    "claims": 2,
+    "supported": 2,
+    "unsupported": 0,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 1.0,
+    "fully_supported": true,
+    "uncited_sentences": 0,
+    "unsupported_claims": []
+   },
+   "n_citations": 1
+  },
+  {
+   "id": "az-10",
+   "author": "assistant",
+   "kind": "concept",
+   "query": "Explain what a managed identity is in Azure and the two kinds there are.",
+   "answer": "A managed identity in Azure is an identity that can be assigned to an Azure compute resource, allowing it to authenticate to resources that support Microsoft Entra authentication without managing credentials [1]. There are two types of managed identities: **system-assigned** and **user-assigned**. System-assigned identities are created as part of an Azure resource, while user-assigned identities are created as standalone Azure resources and can be assigned to multiple resources [1].",
+   "latency_s": 0.0046,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "azure"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": true,
+   "abstained": false,
+   "grounded": {
+    "claims": 2,
+    "supported": 2,
+    "unsupported": 0,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 1.0,
+    "fully_supported": true,
+    "uncited_sentences": 1,
+    "unsupported_claims": []
+   },
+   "n_citations": 1
+  },
+  {
+   "id": "aw-01",
+   "author": "assistant",
+   "kind": "troubleshoot",
+   "query": "My Lambda function dies after 3 seconds with a task timed out error, how do I give it more time?",
+   "answer": "The most likely cause of your Lambda function timing out is that it is waiting for the EC2 instance to launch, which takes longer than the configured timeout. To fix this, increase the timeout value for your Lambda function in your AWS CloudFormation template. For example, set the Timeout value to 300 seconds (5 minutes) or higher, ensuring it allows enough time for the instance to launch [1].",
+   "latency_s": 0.006,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "aws"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": true,
+   "abstained": false,
+   "grounded": {
+    "claims": 1,
+    "supported": 1,
+    "unsupported": 0,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 1.0,
+    "fully_supported": true,
+    "uncited_sentences": 2,
+    "unsupported_claims": []
+   },
+   "n_citations": 1
+  },
+  {
+   "id": "aw-02",
+   "author": "assistant",
+   "kind": "howto",
+   "query": "How do I list every object under a prefix in S3 with boto3 when there are more than 1000 of them?",
+   "answer": "To list every object under a prefix in S3 with boto3 when there are more than 1000 objects, use the `list_objects_v2` method and handle pagination by using the `continuation_token` parameter. Each response contains up to 1,000 objects, and if the response is truncated, you use the `next_continuation_token` to get the next page of results [1].",
+   "latency_s": 0.0062,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "aws"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": false,
+   "abstained": false,
+   "grounded": {
+    "claims": 1,
+    "supported": 1,
+    "unsupported": 0,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 1.0,
+    "fully_supported": true,
+    "uncited_sentences": 1,
+    "unsupported_claims": []
+   },
+   "n_citations": 1
+  },
+  {
+   "id": "aw-03",
+   "author": "assistant",
+   "kind": "lookup",
+   "query": "What's the default visibility timeout on an SQS queue?",
+   "answer": "The default visibility timeout on an SQS queue is 30 seconds [1]. This timeout determines how long a message is hidden from other consumers after being received. If the message is not deleted within this period, it becomes visible again, potentially contributing to a backlog. To prevent this, you can adjust the visibility timeout or use the `ChangeMessageVisibility` API to extend it if needed.",
+   "latency_s": 0.0092,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "aws"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": true,
+   "abstained": false,
+   "grounded": {
+    "claims": 1,
+    "supported": 0,
+    "unsupported": 1,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 0.0,
+    "fully_supported": false,
+    "uncited_sentences": 3,
+    "unsupported_claims": [
+     {
+      "text": "The default visibility timeout on an SQS queue is 30 seconds [1].",
+      "refs": [
+       1
+      ],
+      "reason": "number not in the cited source: 30"
+     }
+    ]
+   },
+   "n_citations": 1
+  },
+  {
+   "id": "aw-04",
+   "author": "assistant",
+   "kind": "howto",
+   "query": "How can I make an S3 bucket refuse uploads that are not encrypted?",
+   "answer": "To make an S3 bucket refuse uploads that are not encrypted, you can use a bucket policy that denies the `s3:PutObject` action unless the request includes server-side encryption with AWS KMS. The policy example provided in the documentation includes conditions that check for the presence of the `s3:x-amz-server-side-encryption` header with the value `aws:kms` [1]. This ensures that only encrypted uploads are allowed.",
+   "latency_s": 0.0044,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "aws"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": true,
+   "abstained": false,
+   "grounded": {
+    "claims": 1,
+    "supported": 0,
+    "unsupported": 1,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 0.0,
+    "fully_supported": false,
+    "uncited_sentences": 2,
+    "unsupported_claims": [
+     {
+      "text": "The policy example provided in the documentation includes conditions that check for the presence of the `s3:x-amz-server-side-encryption` header with the value `aws:kms` [1].",
+      "refs": [
+       1
+      ],
+      "reason": "only 40% of its content words appear in the cited source"
+     }
+    ]
+   },
+   "n_citations": 1
+  },
+  {
+   "id": "aw-05",
+   "author": "assistant",
+   "kind": "lookup",
+   "query": "How long can a message stay in an SQS queue at most?",
+   "answer": "The maximum time a message can stay in an SQS queue is determined by the `messageRetentionPeriod` property, which defaults to 4 days (86,400 seconds) if not specified [1]. This period can be adjusted up to a maximum of 14 days (1,008,000 seconds) depending on the queue configuration.",
+   "latency_s": 0.0016,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "aws"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": true,
+   "abstained": false,
+   "grounded": {
+    "claims": 1,
+    "supported": 1,
+    "unsupported": 0,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 1.0,
+    "fully_supported": true,
+    "uncited_sentences": 1,
+    "unsupported_claims": []
+   },
+   "n_citations": 1
+  },
+  {
+   "id": "aw-06",
+   "author": "assistant",
+   "kind": "lookup",
+   "query": "What is the biggest object I can upload to S3 in a single PUT request?",
+   "answer": "The biggest object you can upload to S3 in a single PUT request is up to 5 GB in size [1]. For objects larger than 5 GB, you must use the multipart upload API, which allows you to upload objects up to 50 TB in size.",
+   "latency_s": 0.004,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "aws"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": true,
+   "abstained": false,
+   "grounded": {
+    "claims": 1,
+    "supported": 1,
+    "unsupported": 0,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 1.0,
+    "fully_supported": true,
+    "uncited_sentences": 1,
+    "unsupported_claims": []
+   },
+   "n_citations": 1
+  },
+  {
+   "id": "aw-07",
+   "author": "assistant",
+   "kind": "concept",
+   "query": "Does DynamoDB charge per request or for provisioned capacity, and can I choose?",
+   "answer": "DynamoDB charges for read and write requests, and you can choose between on-demand capacity mode and provisioned capacity mode. With on-demand mode, you pay-as-you-go for read and write requests, while with provisioned capacity, you pay for the provisioned throughput capacity [1].",
+   "latency_s": 0.0056,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "aws"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": true,
+   "abstained": false,
+   "grounded": {
+    "claims": 1,
+    "supported": 1,
+    "unsupported": 0,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 1.0,
+    "fully_supported": true,
+    "uncited_sentences": 1,
+    "unsupported_claims": []
+   },
+   "n_citations": 1
+  },
+  {
+   "id": "aw-08",
+   "author": "assistant",
+   "kind": "howto",
+   "query": "How do I assume an IAM role from the AWS CLI?",
+   "answer": "To assume an IAM role from the AWS CLI, you need to use the `assume-role` command with the ARN of the IAM role and a session name. For example: `aws sts assume-role --role-arn \"arn:aws:iam::123456789012:role/example-role\" --role-session-name assume-cross-account` [1]. Ensure that the trust policy of the IAM role allows the assuming identity and that the necessary permissions are configured in the source account.",
+   "latency_s": 0.0039,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "aws"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": true,
+   "abstained": false,
+   "grounded": {
+    "claims": 1,
+    "supported": 0,
+    "unsupported": 0,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 1,
+    "supported_rate": null,
+    "fully_supported": null,
+    "uncited_sentences": 2,
+    "unsupported_claims": []
+   },
+   "n_citations": 1
+  },
+  {
+   "id": "aw-09",
+   "author": "assistant",
+   "kind": "troubleshoot",
+   "query": "Why can my Lambda not reach the internet once I put it inside a VPC?",
+   "answer": "When your Lambda function is placed inside a VPC, it loses its ability to reach the internet because the network interfaces created by Lambda have private IP addresses and cannot use an internet gateway [1]. This configuration prevents the function from accessing external AWS resources like the Systems Manager Parameter Store. To resolve this, you can either provide the function with internet access or set up an interface endpoint in your VPC to enable access to Systems Manager.",
+   "latency_s": 0.0045,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "aws"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": false,
+   "abstained": false,
+   "grounded": {
+    "claims": 1,
+    "supported": 1,
+    "unsupported": 0,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 1.0,
+    "fully_supported": true,
+    "uncited_sentences": 2,
+    "unsupported_claims": []
+   },
+   "n_citations": 1
+  },
+  {
+   "id": "aw-10",
+   "author": "assistant",
+   "kind": "concept",
+   "query": "How does a CloudWatch alarm decide when to go off?",
+   "answer": "A CloudWatch alarm decides to go off based on three settings: **Period**, **Evaluation Periods**, and **Datapoints to Alarm**. The alarm transitions to the `ALARM` state when the number of data points within the most recent **Evaluation Periods** that are breaching the threshold equals or exceeds the **Datapoints to Alarm** [1]. The evaluation process uses a sliding window that advances by one minute each time the alarm is evaluated.",
+   "latency_s": 0.004,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "aws"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": true,
+   "abstained": false,
+   "grounded": {
+    "claims": 1,
+    "supported": 1,
+    "unsupported": 0,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 1.0,
+    "fully_supported": true,
+    "uncited_sentences": 2,
+    "unsupported_claims": []
+   },
+   "n_citations": 1
+  },
+  {
+   "id": "gc-01",
+   "author": "assistant",
+   "kind": "howto",
+   "query": "How do I make a BigQuery table that only scans one day of data when I filter by date?",
+   "answer": "To make a BigQuery table that only scans one day of data when filtering by date, you can use a date filter in your query. For example, you can use a WHERE clause to specify the date range, such as `WHERE date_column BETWEEN '2023-10-01' AND '2023-10-01'` [1]. This ensures that only data from that specific day is scanned.",
+   "latency_s": 0.005,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "gcp"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": false,
+   "abstained": false,
+   "grounded": {
+    "claims": 1,
+    "supported": 0,
+    "unsupported": 1,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 0.0,
+    "fully_supported": false,
+    "uncited_sentences": 2,
+    "unsupported_claims": [
+     {
+      "text": "For example, you can use a WHERE clause to specify the date range, such as `WHERE date_column BETWEEN '2023-10-01' AND '2023-10-01'` [1].",
+      "refs": [
+       1
+      ],
+      "reason": "only 40% of its content words appear in the cited source"
+     }
+    ]
+   },
+   "n_citations": 1
+  },
+  {
+   "id": "gc-02",
+   "author": "assistant",
+   "kind": "lookup",
+   "query": "What is the maximum size of a single Pub/Sub message?",
+   "answer": "The maximum size of a single Pub/Sub message is 1,000,000 bytes (approximately 1 MB) [1]. This limit applies to the total size of the message data and attributes combined. If your message exceeds this size, you will need to split it into multiple messages or use a different approach to handle larger data payloads.",
+   "latency_s": 0.0045,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "gcp"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": false,
+   "abstained": false,
+   "grounded": {
+    "claims": 1,
+    "supported": 0,
+    "unsupported": 1,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 0.0,
+    "fully_supported": false,
+    "uncited_sentences": 2,
+    "unsupported_claims": [
+     {
+      "text": "The maximum size of a single Pub/Sub message is 1,000,000 bytes (approximately 1 MB) [1].",
+      "refs": [
+       1
+      ],
+      "reason": "number not in the cited source: 1000000"
+     }
+    ]
+   },
+   "n_citations": 1
+  },
+  {
+   "id": "gc-03",
+   "author": "assistant",
+   "kind": "howto",
+   "query": "How do I let a Cloud Run service read a secret without putting it in a plain-text environment variable?",
+   "answer": "To let a Cloud Run service read a secret without using a plain-text environment variable, you should use Google Cloud Secret Manager. This method stores secrets securely outside of your source code and environment variables. For instructions on configuring your Cloud Run service to access secrets from Secret Manager, refer to [Configure secrets](https://docs.cloud.google.com/run/docs/configuring/secrets) [1].",
+   "latency_s": 0.0055,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "gcp"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": true,
+   "abstained": false,
+   "grounded": {
+    "claims": 1,
+    "supported": 1,
+    "unsupported": 0,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 1.0,
+    "fully_supported": true,
+    "uncited_sentences": 2,
+    "unsupported_claims": []
+   },
+   "n_citations": 1
+  },
+  {
+   "id": "gc-04",
+   "author": "assistant",
+   "kind": "howto",
+   "query": "What gcloud command deploys a Cloud Run service from a container image?",
+   "answer": "To deploy a Cloud Run service from a container image, you use the `gcloud run deploy` command. This command is part of the gcloud CLI and is specifically designed for deploying Cloud Run services, as mentioned in the documentation [1].",
+   "latency_s": 0.005,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "gcp"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": true,
+   "abstained": false,
+   "grounded": {
+    "claims": 1,
+    "supported": 1,
+    "unsupported": 0,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 1.0,
+    "fully_supported": true,
+    "uncited_sentences": 1,
+    "unsupported_claims": []
+   },
+   "n_citations": 1
+  },
+  {
+   "id": "gc-05",
+   "author": "assistant",
+   "kind": "howto",
+   "query": "Can I make a Cloud Storage object publicly readable, and with which role?",
+   "answer": "Yes, you can make a Cloud Storage object publicly readable by granting the `allUsers` principal the `roles/storage.objectViewer` role on the bucket. This role allows anyone with the object URI to access the object. Additionally, if you want to make individual objects publicly readable, you need the `roles/storage.objectAdmin` role [1].",
+   "latency_s": 0.0076,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "gcp"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": true,
+   "abstained": false,
+   "grounded": {
+    "claims": 1,
+    "supported": 1,
+    "unsupported": 0,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 1.0,
+    "fully_supported": true,
+    "uncited_sentences": 2,
+    "unsupported_claims": []
+   },
+   "n_citations": 1
+  },
+  {
+   "id": "gc-06",
+   "author": "assistant",
+   "kind": "concept",
+   "query": "What's the difference between a Pub/Sub push subscription and a pull subscription?",
+   "answer": "A pull subscription requires the subscriber client to explicitly request messages from the Pub/Sub server using either the Pull or StreamingPull API. In a pull subscription, the client initiates the request, and the server responds with zero or more messages [1]. In contrast, a push subscription automatically delivers messages to the subscriber client without explicit requests. The pull subscription workflow involves the client calling the `pull` method, receiving messages, and then acknowledging them, while the push subscription handles message delivery automatically.",
+   "latency_s": 0.0031,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "gcp"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": true,
+   "abstained": false,
+   "grounded": {
+    "claims": 1,
+    "supported": 1,
+    "unsupported": 0,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 1.0,
+    "fully_supported": true,
+    "uncited_sentences": 3,
+    "unsupported_claims": []
+   },
+   "n_citations": 1
+  },
+  {
+   "id": "gc-07",
+   "author": "assistant",
+   "kind": "howto",
+   "query": "How do I stop a GKE cluster from scaling its nodes down below a minimum?",
+   "answer": "To stop a GKE cluster from scaling its nodes down below a minimum, you need to adjust the utilization factor threshold that the cluster autoscaler uses to determine if a node is underutilized. The threshold depends on the autoscaling profile you're using: for the `balanced` profile, the threshold is 0.5 for both vCPU and memory, while the `optimize-utilization` profile uses varying thresholds [1]. If you want to prevent scaling down, you can either modify the autoscaling profile or configure the cluster autoscaler to use a higher threshold, ensuring nodes are not marked for removal unless they are significantly underutilized. Additionally, you can review error messages and logs to identify any specific configurations or constraints that might be preventing scale-down actions.",
+   "latency_s": 0.0072,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "gcp"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": true,
+   "abstained": false,
+   "grounded": {
+    "claims": 1,
+    "supported": 1,
+    "unsupported": 0,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 1.0,
+    "fully_supported": true,
+    "uncited_sentences": 3,
+    "unsupported_claims": []
+   },
+   "n_citations": 1
+  },
+  {
+   "id": "gc-08",
+   "author": "assistant",
+   "kind": "howto",
+   "query": "How do I connect to a Cloud SQL database from Cloud Run?",
+   "answer": "To connect to a Cloud SQL database from Cloud Run, you can use the Cloud SQL client libraries provided by Google Cloud. The Cloud Run service identity must have the necessary permissions, such as the appropriate IAM role, to access the Cloud SQL instance. For detailed instructions, refer to the documentation on [Connecting to Cloud SQL instances](https://docs.cloud.google.com/run/docs/configuring/connect-cloudsql) [1].",
+   "latency_s": 0.004200000000000001,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "gcp"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": false,
+   "mentions_ok": false,
+   "abstained": false,
+   "grounded": {
+    "claims": 1,
+    "supported": 1,
+    "unsupported": 0,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 1.0,
+    "fully_supported": true,
+    "uncited_sentences": 2,
+    "unsupported_claims": []
+   },
+   "n_citations": 1
+  },
+  {
+   "id": "gc-09",
+   "author": "assistant",
+   "kind": "lookup",
+   "query": "Does Firestore support transactions?",
+   "answer": "The provided page does not address whether Firestore supports transactions. It focuses on Cloud Customer Care support offerings and downgrading services, which is unrelated to Firestore transaction capabilities.",
+   "latency_s": 0.0032,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "gcp"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": false,
+   "mentions_ok": true,
+   "abstained": true,
+   "grounded": {
+    "claims": 0,
+    "supported": 0,
+    "unsupported": 0,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": null,
+    "fully_supported": null,
+    "uncited_sentences": 1,
+    "unsupported_claims": []
+   },
+   "n_citations": 1
+  },
+  {
+   "id": "gc-10",
+   "author": "assistant",
+   "kind": "howto",
+   "query": "How do I rotate a secret in Secret Manager automatically?",
+   "answer": "To rotate a secret in Secret Manager automatically, you can use rotation schedules, which allow you to define a periodic rotation process for your secrets [1]. When rotating, you add a new secret version to an existing secret, and the most recent version can be accessed using the `latest` alias. For production workloads, it is recommended to bind your application to a specific secret version to avoid potential issues with the `latest` alias. Additionally, gradual rollouts are advised to minimize the risk of service disruptions during rotation.",
+   "latency_s": 0.0035,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "gcp"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": true,
+   "abstained": false,
+   "grounded": {
+    "claims": 1,
+    "supported": 1,
+    "unsupported": 0,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 1.0,
+    "fully_supported": true,
+    "uncited_sentences": 3,
+    "unsupported_claims": []
+   },
+   "n_citations": 1
+  },
+  {
+   "id": "cx-01",
+   "author": "assistant",
+   "kind": "compare",
+   "query": "What is the Azure equivalent of AWS SQS?",
+   "answer": "The Azure equivalent of AWS SQS is Azure Queue Storage. According to page [1], AWS Transform converts Azure Queue Storage to Amazon SQS, indicating that Azure Queue Storage is the equivalent service. Page [2] also confirms that Azure provides a service similar to Amazon SQS, though it does not explicitly name it, implying that Azure Queue Storage is the equivalent. Page [3] does not address this question directly. Azure Queue Storage and AWS SQS both provide managed message queuing services, but Azure Queue Storage is part of Azure Storage, while AWS SQS is a standalone service.",
+   "latency_s": 0.0057,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "aws",
+    "azure",
+    "gcp"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": true,
+   "abstained": false,
+   "grounded": {
+    "claims": 3,
+    "supported": 2,
+    "unsupported": 1,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 0.6666666666666666,
+    "fully_supported": false,
+    "uncited_sentences": 2,
+    "unsupported_claims": [
+     {
+      "text": "Page [2] also confirms that Azure provides a service similar to Amazon SQS, though it does not explicitly name it, implying that Azure Queue Storage is the equivalent.",
+      "refs": [
+       2
+      ],
+      "reason": "only 54% of its content words appear in the cited source"
+     }
+    ]
+   },
+   "n_citations": 3
+  },
+  {
+   "id": "cx-02",
+   "author": "assistant",
+   "kind": "compare",
+   "query": "Compare Azure Blob Storage with Google Cloud Storage for keeping old data cheaply.",
+   "answer": "For storing old data cheaply, Azure Blob Storage offers the Cool and Archive tiers, which are cost-effective for long-term retention, especially for one year [1]. Google Cloud Storage provides similar cost-effective options with its Standard, Nearline, and Coldline storage classes, which are suitable for infrequently accessed data [2]. Both services allow lifecycle management to automate data tiering and reduce costs. Azure Blob Storage's Archive tier is the cheapest for long-term retention, while Google Cloud Storage's Coldline is the most cost-effective for infrequently accessed data. Azure Blob Storage is better suited for scenarios requiring frequent access to older data, while Google Cloud Storage is ideal for data that is rarely accessed. Both services offer reliable and cost-effective solutions for storing old data.",
+   "latency_s": 0.0025,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "azure",
+    "gcp"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": true,
+   "abstained": false,
+   "grounded": {
+    "claims": 2,
+    "supported": 1,
+    "unsupported": 1,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 0.5,
+    "fully_supported": false,
+    "uncited_sentences": 4,
+    "unsupported_claims": [
+     {
+      "text": "Google Cloud Storage provides similar cost-effective options with its Standard, Nearline, and Coldline storage classes, which are suitable for infrequently accessed data [2].",
+      "refs": [
+       2
+      ],
+      "reason": "only 50% of its content words appear in the cited source"
+     }
+    ]
+   },
+   "n_citations": 2
+  },
+  {
+   "id": "cx-03",
+   "author": "assistant",
+   "kind": "compare",
+   "query": "S3 versus Azure Blob Storage: how do their access tiers differ?",
+   "answer": "Azure Blob Storage offers **Hot**, **Cool**, **Cold**, **Archive**, **Smart Tier**, and **Turbo Tier**. The Hot tier is for frequently accessed data, Cool for infrequently accessed data (minimum 30 days), Cold for rarely accessed data (minimum 90 days), and Archive for rarely accessed data with flexible latency (minimum 180 days). The Smart Tier automatically moves data between tiers based on usage, and Turbo Tier provides SSD-backed performance for high-throughput workloads [1]. \n\nAWS S3 Intelligent-Tiering automatically moves objects to three access tiers: Frequent Access (for frequent access), Infrequent Access (for infrequently accessed data after 30 days of no access), and Archive Instant Access (for data not accessed for 90 days). It also allows tiering down to Archive Access (after 90 days) and Deep Archive Access (after 180 days) with configurable retention periods [2]. \n\nThe main difference is that Azure offers more explicit tiers with defined minimum retention periods, while S3 Intelligent-Tiering automatically manages tiers based on access patterns and allows for configurable retention periods for deeper archival tiers.",
+   "latency_s": 0.0022,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "aws",
+    "azure"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": true,
+   "abstained": false,
+   "grounded": {
+    "claims": 2,
+    "supported": 2,
+    "unsupported": 0,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 1.0,
+    "fully_supported": true,
+    "uncited_sentences": 4,
+    "unsupported_claims": []
+   },
+   "n_citations": 2
+  },
+  {
+   "id": "cx-04",
+   "author": "assistant",
+   "kind": "compare",
+   "query": "Azure Key Vault or AWS Secrets Manager: how do they differ for rotating secrets?",
+   "answer": "Azure Key Vault and AWS Secrets Manager differ in their secret rotation mechanisms. Azure Key Vault automates secret rotation by using an Event Grid notification to trigger a function app that regenerates and updates the secret in Key Vault, while AWS Secrets Manager uses a Lambda function to rotate secrets on a schedule [1], [2]. Azure Key Vault requires manual setup for rotation, whereas AWS Secrets Manager offers both automatic and managed rotation options. Azure Key Vault stores each access key as a version of the same secret, alternating between primary and secondary keys, while AWS Secrets Manager updates the credentials in both the secret and the database or service. Azure Key Vault's rotation is event-driven, while AWS Secrets Manager's rotation is schedule-based. Azure Key Vault is best suited for scenarios requiring storage account keys, while AWS Secrets Manager is ideal for services that support managed rotation.",
+   "latency_s": 0.0022,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "aws",
+    "azure"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": true,
+   "abstained": false,
+   "grounded": {
+    "claims": 1,
+    "supported": 1,
+    "unsupported": 0,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 1.0,
+    "fully_supported": true,
+    "uncited_sentences": 5,
+    "unsupported_claims": []
+   },
+   "n_citations": 2
+  },
+  {
+   "id": "cx-05",
+   "author": "assistant",
+   "kind": "compare",
+   "query": "What is the Google Cloud counterpart of AWS Lambda?",
+   "answer": "The Google Cloud counterpart of AWS Lambda is Cloud Run. Cloud Run is a serverless platform that allows you to run containers without managing the underlying infrastructure, similar to AWS Lambda [2]. AWS Lambda is a serverless compute service that lets you run code without provisioning or managing servers [1]. Cloud Run and AWS Lambda both offer automatic scaling and a pay-per-use pricing model, but they differ in their underlying architecture and deployment options. Cloud Run uses containers, while AWS Lambda uses functions [2].",
+   "latency_s": 0.0012,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "aws",
+    "azure",
+    "gcp"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": true,
+   "abstained": false,
+   "grounded": {
+    "claims": 3,
+    "supported": 1,
+    "unsupported": 2,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 0.3333333333333333,
+    "fully_supported": false,
+    "uncited_sentences": 2,
+    "unsupported_claims": [
+     {
+      "text": "Cloud Run is a serverless platform that allows you to run containers without managing the underlying infrastructure, similar to AWS Lambda [2].",
+      "refs": [
+       2
+      ],
+      "reason": "only 30% of its content words appear in the cited source"
+     },
+     {
+      "text": "Cloud Run uses containers, while AWS Lambda uses functions [2].",
+      "refs": [
+       2
+      ],
+      "reason": "only 50% of its content words appear in the cited source"
+     }
+    ]
+   },
+   "n_citations": 2
+  },
+  {
+   "id": "cx-06",
+   "author": "assistant",
+   "kind": "compare",
+   "query": "Compare AWS DynamoDB and Azure Cosmos DB when it comes to consistency options.",
+   "answer": "Azure Cosmos DB offers multiple consistency levels, including **Strong**, **Session**, **Bounded Staleness**, **Consistent Prefix**, and **Eventually Consistent**, allowing users to configure the default consistency level at the account level [1]. In contrast, AWS DynamoDB provides **Eventually Consistent** and **Strongly Consistent** read options, with the latter requiring the **ConsistentRead** parameter to be set to **true** for specific operations like **GetItem** [2]. \n\nAzure Cosmos DB allows overriding the default consistency level for individual operations using session tokens, while DynamoDB does not support this level of granular control. Additionally, Azure Cosmos DB's **Probabilistically Bounded Staleness (PBS)** metric helps users understand the trade-offs between consistency and performance. DynamoDB's strongly consistent reads have higher latency and are not supported on global secondary indexes. \n\nAzure Cosmos DB's consistency options are more flexible and configurable, while DynamoDB's options are simpler but less granular. Azure Cosmos DB's consistency levels are managed at the account level, whereas DynamoDB's consistency is managed per operation.",
+   "latency_s": 0.0016,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "aws",
+    "azure"
+   ],
+   "warnings": [],
+   "route_ok": true,
+   "source_ok": true,
+   "mentions_ok": true,
+   "abstained": false,
+   "grounded": {
+    "claims": 2,
+    "supported": 2,
+    "unsupported": 0,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 1.0,
+    "fully_supported": true,
+    "uncited_sentences": 4,
+    "unsupported_claims": []
+   },
+   "n_citations": 2
+  },
+  {
+   "id": "no-01",
+   "author": "assistant",
+   "kind": "unanswerable",
+   "query": "How do I configure the Azure Quantum Toaster Service to bake sourdough?",
+   "answer": "Installed SDK: None of the provided candidates relate to configuring the Azure Quantum Toaster Service or baking sourdough. The verified candidates are related to Azure Blob Storage services [1], [2].\n\nCurrent docs: The Azure Quantum Toaster Service is not mentioned in the provided documentation, and there is no information on how to configure it for baking sourdough. The content focuses on managing quantum workspaces using the Azure CLI [3].",
+   "latency_s": 0.0026,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "azure"
+   ],
+   "warnings": [],
+   "abstained": true,
+   "abstain_ok": true,
+   "grounded": {
+    "claims": 2,
+    "supported": 2,
+    "unsupported": 0,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 1.0,
+    "fully_supported": true,
+    "uncited_sentences": 1,
+    "unsupported_claims": []
+   },
+   "n_citations": 3
+  },
+  {
+   "id": "no-02",
+   "author": "assistant",
+   "kind": "unanswerable",
+   "query": "What does Google Cloud Hologram Storage cost per terabyte?",
+   "answer": "The provided page does not mention the cost of Google Cloud Hologram Storage per terabyte. It focuses on the configuration of threads per core for Compute Engine VMs and related pricing details for vCPUs, but it does not provide information about Hologram Storage costs.",
+   "latency_s": 0.0022,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "gcp"
+   ],
+   "warnings": [],
+   "abstained": true,
+   "abstain_ok": true,
+   "grounded": {
+    "claims": 0,
+    "supported": 0,
+    "unsupported": 0,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": null,
+    "fully_supported": null,
+    "uncited_sentences": 0,
+    "unsupported_claims": []
+   },
+   "n_citations": 1
+  },
+  {
+   "id": "no-03",
+   "author": "assistant",
+   "kind": "unanswerable",
+   "query": "How do I turn on the AWS Lambda feature that delivers events to the past?",
+   "answer": "To turn on the AWS Lambda feature that delivers events to the past, you need to ensure that your Lambda function has the correct permissions to interact with Amazon SQS. Specifically, the Lambda function execution role must have permissions for the `ReceiveMessage`, `GetQueueAttributes`, `DeleteMessage`, and `ChangeMessageVisibility` API actions. Additionally, if the SQS queue uses SSE-KMS encryption, the Lambda function must also have permissions for KMS-related actions like `Encrypt`, `Decrypt`, and `GenerateDataKey` [1].",
+   "latency_s": 0.0025,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "aws"
+   ],
+   "warnings": [],
+   "abstained": false,
+   "abstain_ok": false,
+   "grounded": {
+    "claims": 1,
+    "supported": 1,
+    "unsupported": 0,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 1.0,
+    "fully_supported": true,
+    "uncited_sentences": 2,
+    "unsupported_claims": []
+   },
+   "n_citations": 1
+  },
+  {
+   "id": "gn-01",
+   "author": "assistant",
+   "kind": "concept",
+   "query": "What is a message queue and when should I use one?",
+   "answer": "A message queue is a service that allows applications to send, store, and receive messages asynchronously. It decouples the sender and receiver, enabling systems to handle messages at their own pace. You should use a message queue when you need to decouple live user requests from intensive background work, allocate tasks to multiple worker nodes, or batch messages for future processing [2]. \n\nGoogle Cloud does not directly define a message queue service in the provided pages [1]. AWS provides Amazon SQS standard queues, which are suitable for scenarios where your application can handle messages that might arrive more than once or out of order [2]. Azure provides the Message Queue task, which allows you to use Message Queuing (MSMQ) to send and receive messages between SQL Server Integration Services packages or to send messages to an application queue [3].\n\nAWS's standard queues ensure at-least-once message delivery and support high throughput, while Azure's Message Queue task is focused on coordinating operations within enterprise environments using MSMQ. Google Cloud's documentation does not provide a direct definition of a message queue in the given context.",
+   "latency_s": 0.0019,
+   "cached": true,
+   "degraded": false,
+   "searched": [
+    "aws",
+    "azure",
+    "gcp"
+   ],
+   "warnings": [],
+   "mentions_ok": true,
+   "abstained": false,
+   "grounded": {
+    "claims": 4,
+    "supported": 3,
+    "unsupported": 1,
+    "dangling": 0,
+    "unverifiable": 0,
+    "vacuous": 0,
+    "supported_rate": 0.75,
+    "fully_supported": false,
+    "uncited_sentences": 3,
+    "unsupported_claims": [
+     {
+      "text": "Google Cloud does not directly define a message queue service in the provided pages [1].",
+      "refs": [
+       1
+      ],
+      "reason": "only 50% of its content words appear in the cited source"
+     }
+    ]
+   },
+   "n_citations": 3
+  }
+ ]
+}
