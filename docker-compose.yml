@@ -1,27 +1,40 @@
+# One command:  docker compose up --build        then open http://localhost:3000
+#
+# What runs: the Atlas API, the web app, Redis (shared cache) and Qdrant (vector store). Only the web app and the API are published.
+# The language model is Ollama on YOUR machine (default http://host.docker.internal:11434, model qwen3). Without it Atlas still starts and
+# answers in a clearly labelled degraded mode (retrieval and sources only, no written answer); with it, run `ollama pull qwen3` once.
+# Change a port with WEB_PORT / API_PORT, the model server with OLLAMA_BASE_URL, e.g.  WEB_PORT=3100 docker compose up --build
 services:
   api:
     build: .
-    ports: ["8000:8000"]
-    env_file: .env
-    depends_on: [postgres, redis, qdrant]
-  postgres:
-    image: pgvector/pgvector:pg16
     environment:
-      POSTGRES_USER: router
-      POSTGRES_PASSWORD: router
-      POSTGRES_DB: router
-    ports: ["5432:5432"]
+      REDIS_URL: redis://redis:6379/0
+      QDRANT_URL: http://qdrant:6333
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ./db/init.sql:/docker-entrypoint-initdb.d/001-init.sql:ro
+      - hf_cache:/cache/hf
+    ports:
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      redis: {condition: service_started}
+      qdrant: {condition: service_started}
+  web:
+    build:
+      context: ./frontend
+      args:
+        ROUTER_API_URL: http://api:8000
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    depends_on:
+      api: {condition: service_started}
   qdrant:
     image: qdrant/qdrant:latest
-    ports: ["6333:6333"]
     volumes:
       - qdrant_data:/qdrant/storage
   redis:
     image: redis:7-alpine
-    ports: ["6379:6379"]
 volumes:
-  postgres_data:
   qdrant_data:
+  hf_cache:
