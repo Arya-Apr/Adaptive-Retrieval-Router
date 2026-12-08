@@ -35,6 +35,10 @@ class Settings(BaseSettings):
     agents_fast_path: bool = True  # experts search/fetch deterministically then make ONE model call (instead of a multi-call tool loop)
     ollama_keep_alive: str = "30m"  # keep the model in VRAM between requests: no reload latency after idle
     expert_max_tokens: int = 320  # cap on tokens an expert may generate (answers are 3 to 4 sentences)
+    # --- cloud documentation sources (see docs.py). Azure (Microsoft Learn) and AWS (AWS Knowledge) are public MCP servers;
+    # Google's Developer Knowledge MCP server needs an API key, and Google Cloud answers are unavailable until one is set.
+    google_developer_knowledge_api_key: str = ""
+    router_max_providers: int = 3  # most clouds one question may consult
     cache_namespace: str = "atlas"
     admin_token: str = ""  # empty = the cache-invalidation endpoint is disabled
     trace_file: str = ""  # e.g. .arr/traces.jsonl; empty = log line + in-memory buffer only

@@ -18,7 +18,8 @@ from .judge import judge
 from .types import AskResponse, Citation, ExpertOutput, GateDecision, Usage
 
 log = logging.getLogger("atlas.orchestrator")
-GREETING = "Hello! Ask me about the installed Azure SDK or current Microsoft Learn guidance."
+GREETING = ("Hello! Ask me about AWS, Google Cloud or Azure: I read each cloud's current official documentation, "
+            "and the installed Azure SDK reference too.")
 
 
 class State(TypedDict, total=False):
@@ -32,8 +33,9 @@ class State(TypedDict, total=False):
 
 class Orchestrator:
     def __init__(self, gate: Gate, experts: dict[str, Expert], retriever: HybridRetriever, *, expert_timeout: float | None = None,
-                 answers: AnswerCache | None = None):
+                 answers: AnswerCache | None = None, cloud_router=None):
         self.gate, self.experts, self.retriever, self.answers = gate, experts, retriever, answers
+        self.cloud_router = cloud_router  # router.CloudRouter: decides which clouds' documentation to consult
         self.expert_timeout = expert_timeout or settings.expert_timeout_s
         graph = StateGraph(State)
         graph.add_node("gate", self._gate)
@@ -78,8 +80,12 @@ class Orchestrator:
         out = await self._safe("synthesis", state["query"], upstream)
         return {"outputs": state["outputs"] + [out], "timings": {**state["timings"], "synthesis": round((time.perf_counter() - started) * 1000, 1)}}
 
-    async def _fallback(self, query: str) -> tuple[str, list[Citation], list[str]]:
-        """Last resort when no expert produced an answer: the best raw retrieval results, clearly labelled."""
+    async def _fallback(self, query: str, u: Understanding | None = None) -> tuple[str, list[Citation], list[str]]:
+        """Last resort when no expert produced an answer: the best raw retrieval results, clearly labelled.
+        The only local index is the installed Azure SDK, so for a question about another cloud it would be a wrong answer, not a fallback."""
+        if u is not None and not (u.route or {}).get("sdk_applicable", True):
+            names = " and ".join(p["short"] for p in (u.route or {}).get("providers", []) if p.get("searched")) or "those clouds"
+            return "", [], [f"No fallback exists for {names}: the only offline index covers the installed Azure SDK"]
         try:
             r = await asyncio.to_thread(self.retriever.retrieve, query, "bm25", 3)
         except Exception:
@@ -94,7 +100,7 @@ class Orchestrator:
         """Hash of everything that determines an answer. It is part of every answer-cache key, so changing the index, the gate, the model,
         the prompts, the fast-path switch or the NLP rules makes every earlier answer unreachable (no manual flush needed)."""
         from . import experts as ex
-        parts = [self.retriever.index_id, self.gate.identity(), NLP_VERSION, ex.SDK_SYSTEM, ex.LIVE_SYSTEM, ex.SYNTH_SYSTEM,
+        parts = [self.retriever.index_id, self.gate.identity(), NLP_VERSION, self.cloud_router.identity() if self.cloud_router else "norouter", ex.SDK_SYSTEM, ex.LIVE_SYSTEM, ex.SYNTH_SYSTEM,
                  str(settings.gate_none_threshold), str(settings.gate_second_threshold)]
         for name in sorted(self.experts):
             e = self.experts[name]
@@ -110,20 +116,21 @@ class Orchestrator:
             return None
         return settings.cache_answer_ttl_s if any(e.expert in ("live", "synthesis") for e in resp.experts) else settings.cache_answer_sdk_ttl_s
 
-    async def ask(self, query: str, user_id: str) -> AskResponse:
+    async def ask(self, query: str, user_id: str, providers: list[str] | None = None) -> AskResponse:
         """Answer cache in front of the guarded pipeline. A repeated question is answered from memory in milliseconds; identical
         concurrent questions share one computation (single-flight)."""
         started = time.perf_counter()
         if self.answers is None or not self.answers.enabled:
-            return await self._guarded(query, user_id)
+            return await self._guarded(query, user_id, providers)
         u = understand(query)
         if u.intent == "chitchat" or len(u.cleaned) < 2:
-            return await self._guarded(query, user_id)
-        key = self.answers.cache.key("answer", self.pipeline_id(), query_hash(u.cleaned))
+            return await self._guarded(query, user_id, providers)
+        chosen = ",".join(sorted(set(providers or [])))  # the user's cloud selection changes the answer, so it is part of the key
+        key = self.answers.cache.key("answer", self.pipeline_id(), chosen, query_hash(u.cleaned))
         box: dict = {}
 
         async def compute():
-            resp = await self._guarded(query, user_id)
+            resp = await self._guarded(query, user_id, providers)
             box["resp"] = resp
             return resp.model_dump(mode="json"), self.cache_ttl(resp)
         value, how, age = await self.answers.fetch(key, compute)
@@ -138,10 +145,21 @@ class Orchestrator:
             update.update(timings_ms={**resp.timings_ms, "shared_wait": total, "total": total})
         return resp.model_copy(update=update)
 
-    async def _guarded(self, query: str, user_id: str) -> AskResponse:
+    def _plan(self, understanding: Understanding, providers: list[str] | None) -> None:
+        """Smart routing: decide which clouds to consult and attach the decision to the understanding. Advice only, so it never raises."""
+        if self.cloud_router is None:
+            return
+        try:
+            understanding.route = self.cloud_router.route(understanding, providers).as_dict()
+        except Exception:
+            log.exception("cloud routing failed; falling back to the default")
+            understanding.route = None
+
+    async def _guarded(self, query: str, user_id: str, providers: list[str] | None = None) -> AskResponse:
         """Never raises and never takes longer than ASK_TIMEOUT_S: any failure becomes a degraded answer, not an HTTP 500."""
         started = time.perf_counter()
         understanding = understand(query)
+        self._plan(understanding, providers)
         try:
             return await asyncio.wait_for(self._ask(query, user_id, understanding), settings.ask_timeout_s)
         except asyncio.TimeoutError:
@@ -154,7 +172,7 @@ class Orchestrator:
     async def _emergency(self, query: str, u: Understanding, reason: str, started: float) -> AskResponse:
         text, cites, extra = "", [], []
         try:
-            text, cites, extra = await asyncio.wait_for(self._fallback(u.search_query or query), 10)
+            text, cites, extra = await asyncio.wait_for(self._fallback(u.search_query or query, u), 10)
         except Exception:
             extra = ["Retrieval fallback also failed"]
         total = round((time.perf_counter() - started) * 1000, 1)
@@ -184,8 +202,11 @@ class Orchestrator:
         warnings += [w for w in judged.warnings if w not in warnings]
         answer, confidence, citations, degraded = judged.answer, judged.confidence, judged.citations, False
         if not answer:
-            answer, citations, extra = await self._fallback(query)
+            answer, citations, extra = await self._fallback(query, understanding)
             warnings += extra
+            if not answer:  # say what happened instead of returning a blank answer
+                reasons = [w for o in outputs for w in o.warnings][:2]
+                answer = "I could not answer that right now. " + " ".join(r.rstrip(".") + "." for r in reasons) if reasons else "I could not answer that right now. Please try again."
             confidence, degraded = 0.0, True
         degraded = degraded or any(o.status != "ok" for o in outputs) or bool(gate.warnings)
         timings["judge"] = round((time.perf_counter() - judge_started) * 1000, 1)

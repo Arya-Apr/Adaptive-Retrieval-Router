@@ -19,7 +19,8 @@ from .cache import RouteCache
 from .caching import AnswerCache, AsyncCache, LocalCache, Stats, SyncCache
 from .catalog import Catalog
 from .config import settings
-from .learn import Learn
+from .docs import DocsHub
+from .router import CloudRouter
 from .models import SearchRequest, SearchResponse
 from .retrieval import HybridRetriever
 from .routing import AzureRouter, cache_key
@@ -41,14 +42,15 @@ traces = TraceStore(path=settings.trace_file)
 
 catalog = Catalog()
 retriever = HybridRetriever(catalog, cache=retrieval_cache)
-learn = Learn(learn_cache)
+learn = DocsHub.from_settings(learn_cache)  # Microsoft Learn + AWS Knowledge + Google Developer Knowledge MCP servers
+cloud_router = CloudRouter(learn)
 llm = OllamaLLM()
 orchestrator = Orchestrator(
     Gate.from_settings(llm, cache=gate_cache),
     {"sdk": SDKExpert(llm, retriever, use_llm=settings.agents_use_llm, fast=settings.agents_fast_path),
      "live": LiveDocsExpert(llm, learn, use_llm=settings.agents_use_llm, fast=settings.agents_fast_path),
      "synthesis": SynthesisExpert(llm, use_llm=settings.agents_use_llm, fast=settings.agents_fast_path)},
-    retriever, answers=answer_cache)
+    retriever, answers=answer_cache, cloud_router=cloud_router)
 
 
 @asynccontextmanager
@@ -77,12 +79,13 @@ def _gate_name() -> str:
 async def health():
     return {"status": "ok", "indexed_entries": app.state.entries, "retrieval": {"strategy": retriever.strategy, **app.state.retrieval},
             "agents": {"llm": llm.model if settings.agents_use_llm else None, "gate": _gate_name()},
+            "docs": learn.status(),
             "cache": {"enabled": retrieval_cache.enabled, "redis": retrieval_cache.client is not None, "fast_path": settings.agents_fast_path}}
 
 
 @app.post("/v1/search", response_model=SearchResponse)
 async def search(request: SearchRequest):
-    key = "azure-v2:" + cache_key(request.query)
+    key = "cloud-v1:" + cache_key(request.query)
     cached = await route_cache.get(key)
     inputs = {"query": request.query, "user_id": request.user_id}
     if cached:
@@ -98,7 +101,7 @@ async def search(request: SearchRequest):
 @app.post("/v1/ask", response_model=AskResponse)
 async def ask(request: AskRequest):
     """Gate -> activated experts -> judge. Always answers: expert failures degrade the response instead of failing it."""
-    response = await orchestrator.ask(request.query, request.user_id)
+    response = await orchestrator.ask(request.query, request.user_id, request.providers)
     try:
         traces.record(response, request.query)
     except Exception:  # observability must never turn a good answer into an error

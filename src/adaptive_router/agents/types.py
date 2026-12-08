@@ -10,7 +10,7 @@ class Citation(BaseModel):
     id: int  # 1-based; numbering is local to the producer until the judge renumbers globally
     title: str
     url: str
-    source: Literal["azure-sdk", "microsoft-learn"]
+    source: Literal["azure-sdk", "microsoft-learn", "aws-docs", "google-cloud-docs"]
     expert: str
     snippet: str = ""
     score: float | None = None  # relevance signal from the producer (sigmoid of cross-encoder logit for SDK hits)
@@ -66,6 +66,7 @@ class GateDecision(BaseModel):
 class AskRequest(BaseModel):
     query: str = Field(min_length=2, max_length=2000)
     user_id: str = Field(min_length=1)
+    providers: list[Literal["azure", "aws", "gcp"]] | None = Field(default=None, max_length=3)  # optional: consult exactly these clouds
 
 
 class AskResponse(BaseModel):

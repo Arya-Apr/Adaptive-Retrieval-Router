@@ -296,7 +296,7 @@ def test_a_failing_trace_recorder_cannot_turn_an_answer_into_an_error(monkeypatc
     from adaptive_router import main
     from adaptive_router.agents.types import AskResponse, GateDecision
 
-    async def fake_ask(query, user_id):
+    async def fake_ask(query, user_id, providers=None):
         return AskResponse(request_id="r", query=query, gate=GateDecision(scores={}, selected=[], executed=[], method="heuristic"),
                            experts=[], answer="ok", confidence=1, citations=[])
     monkeypatch.setattr(main.orchestrator, "ask", fake_ask)

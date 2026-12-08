@@ -1,7 +1,7 @@
 """Query understanding: a deterministic NLP layer that runs before routing.
 
 It turns a raw question into a structured `Understanding`: cleaned text, repaired typos, an intent (what the user is trying to do),
-the Azure services and code symbols mentioned, and a focused retrieval query with conversational filler removed. It makes no model
+the cloud providers, services and code symbols mentioned, and a focused retrieval query with conversational filler removed. It makes no model
 call and never raises, so it adds microseconds and cannot be a new way for a request to fail.
 
 It is used three ways (see agents/orchestrator.py and agents/experts.py):
@@ -14,35 +14,16 @@ import difflib
 import re
 from dataclasses import asdict, dataclass, field
 
-NLP_VERSION = "nlp-1"  # bump when rules change: it is part of the answer-cache identity
-INTENTS = ("chitchat", "learn", "compare", "troubleshoot", "latest", "howto", "reference", "lookup")
+from .providers import CROSS_CLOUD, PROVIDERS, PROVIDERS_VERSION, detect, find_services
 
-# Canonical Azure service names with the phrasings people use. Order matters: the more specific entry comes first.
-SERVICES: list[tuple[str, str]] = [
-    (r"azure openai|open ai service", "Azure OpenAI"),
-    (r"azure ai search|cognitive search|azure search", "Azure AI Search"),
-    (r"azure ai foundry|ai foundry|foundry|azure ai services?|azure ai|cognitive services?|azure cognitive", "Azure AI"),
-    (r"machine learning|azure ml|\bAML\b", "Azure Machine Learning"),
-    (r"blob storage|blob container|\bblobs?\b|azure storage|storage account|adls|data lake", "Azure Blob Storage"),
-    (r"managed identit(?:y|ies)|\bmsi\b", "Managed identities"),
-    (r"key ?vault", "Azure Key Vault"),
-    (r"cosmos ?db", "Azure Cosmos DB"),
-    (r"azure functions?|serverless", "Azure Functions"),
-    (r"\baks\b|kubernetes", "Azure Kubernetes Service"),
-    (r"app service|web apps?", "Azure App Service"),
-    (r"service bus", "Azure Service Bus"),
-    (r"event hubs?|event grid", "Azure Event Hubs"),
-    (r"azure devops|pipelines", "Azure DevOps"),
-    (r"entra|active directory|\baad\b|azure ad", "Microsoft Entra ID"),
-    (r"virtual machines?|\bvms?\b", "Azure Virtual Machines"),
-    (r"sql database|azure sql", "Azure SQL Database"),
-    (r"monitor|application insights|log analytics", "Azure Monitor"),
-]
+NLP_VERSION = f"nlp-2+{PROVIDERS_VERSION}"  # bump when rules change: it is part of the answer-cache identity
+INTENTS = ("chitchat", "learn", "compare", "troubleshoot", "latest", "howto", "reference", "lookup")
 
 # Words people mistype that matter for retrieval. Tokens are only ever corrected TO one of these, never to arbitrary words.
 VOCAB = ("azure", "storage", "blob", "container", "credential", "identity", "authentication", "authorization", "kubernetes", "openai",
          "cognitive", "functions", "function", "machine", "learning", "foundry", "search", "vault", "cosmos", "monitor", "pipeline",
-         "deployment", "documentation", "tutorial", "overview", "quickstart", "beginner", "upload", "download", "managed", "service")
+         "deployment", "documentation", "tutorial", "overview", "quickstart", "beginner", "upload", "download", "managed", "service",
+         "amazon", "google", "bucket", "lambda", "dynamodb", "bigquery", "instance", "database", "serverless", "compute")
 
 FILLER = [
     r"^(?:hi|hello|hey)[,!. ]+", r"\b(?:please|kindly|thanks|thank you)\b", r"\b(?:can|could|would) you (?:please )?(?:tell|show|help|explain)(?: me)?\b",
@@ -71,7 +52,8 @@ _PATTERNS: list[tuple[str, re.Pattern]] = [
 _SYMBOL = re.compile(r"\b(?:[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]*)+|[a-z]+(?:_[a-z0-9]+)+|[A-Za-z]+\.[A-Za-z_]+(?:\.[A-Za-z_]+)*\(?\)?)\b")
 _LEARN_BOOST = [(re.compile(p), w) for p, w in [
     (r"/training/", 3.0), (r"/get-started|/getting-started|/quickstart", 2.6), (r"/what-is|/overview|/introduction|/concepts", 2.4),
-    (r"/azure/", 0.8), (r"/(?:answers|q-a)/", -3.0), (r"/samples?/|/previous-versions/", -1.0)]]
+    (r"/azure/", 0.8), (r"/(?:answers|q-a)/", -3.0), (r"/samples?/|/previous-versions/", -1.0),
+    (r"/welcome|/userguide/|/docs/overview|/docs/quickstart", 1.2), (r"/blogs?/", -1.5), (r"repost\.aws|stackoverflow\.com", -3.0)]]
 _LEARN_TITLE = re.compile(r"\b(?:overview|introduction|get started|getting started|what is|learning path|quickstart|fundamentals|concepts)\b", re.I)
 
 
@@ -81,11 +63,15 @@ class Understanding:
     cleaned: str
     intent: str
     confidence: float  # how many independent signals agreed; a heuristic, not a probability
-    topics: list[str] = field(default_factory=list)  # canonical Azure service names
+    topics: list[str] = field(default_factory=list)  # canonical service / concept names (any cloud)
     symbols: list[str] = field(default_factory=list)  # code identifiers mentioned (CamelCase, snake_case, dotted)
     search_query: str = ""  # the focused query retrieval should use
     corrections: list[dict] = field(default_factory=list)  # [{"from": "stoarge", "to": "storage"}]
     answer_hint: str = ""  # one instruction for the answering expert
+    providers: list[str] = field(default_factory=list)  # clouds the wording points at, strongest first (router.py makes the final choice)
+    provider_evidence: dict = field(default_factory=dict)  # {provider: {"score", "reasons"}}
+    cross_cloud: bool = False  # asks about equivalents / alternatives / "which cloud": consult every provider
+    route: dict | None = None  # the smart router's decision (router.py), attached by the orchestrator
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -99,7 +85,7 @@ def clean(text: str) -> str:
 
 
 def correct_typos(text: str) -> tuple[str, list[dict]]:
-    """Fix near-misses of Azure vocabulary ("stoarge" -> "storage"). Conservative: len >= 5, similarity >= 0.84, vocabulary words only."""
+    """Fix near-misses of cloud vocabulary ("stoarge" -> "storage"). Conservative: len >= 5, similarity >= 0.84, vocabulary words only."""
     fixes, out = [], []
     for token in re.split(r"(\W+)", text):
         low = token.lower()
@@ -113,14 +99,7 @@ def correct_typos(text: str) -> tuple[str, list[dict]]:
 
 
 def _topics(text: str) -> list[str]:
-    found: list[str] = []
-    remaining = text
-    for pattern, name in SERVICES:
-        if re.search(pattern, remaining, re.I):
-            if name not in found:
-                found.append(name)
-            remaining = re.sub(pattern, " ", remaining, flags=re.I)  # a specific service consumes its words so "Azure AI Search" is not also "Azure AI"
-    return found
+    return [name for name, _ in find_services(text)]  # a specific service consumes its words, so "Azure AI Search" is not also "Azure AI"
 
 
 def _strip_filler(text: str) -> str:
@@ -148,6 +127,8 @@ def _understand(query: str) -> Understanding:
         return Understanding(original=query, cleaned=cleaned, intent="chitchat", confidence=1.0, search_query=fixed, corrections=corrections)
     symbols = list(dict.fromkeys(m.group(0).rstrip("()") for m in _SYMBOL.finditer(fixed)))
     topics = _topics(fixed)
+    evidence = detect(fixed)
+    providers = [pid for pid, e in sorted(evidence.items(), key=lambda kv: -kv[1]["score"]) if e["score"] >= 2]
     hits = [name for name, pattern in _PATTERNS if pattern.search(fixed)]
     # A comparison needs two things being compared; "vs"/"difference" alone with one topic is still a comparison of it with the docs.
     intent = hits[0] if hits else ("reference" if symbols else "lookup")
@@ -172,19 +153,24 @@ def _understand(query: str) -> Understanding:
     if len(search) < 3:
         search = fixed
     return Understanding(original=query, cleaned=cleaned, intent=intent, confidence=confidence, topics=topics, symbols=symbols,
-                         search_query=search, corrections=corrections, answer_hint=hint)
+                         search_query=search, corrections=corrections, answer_hint=hint, providers=providers, provider_evidence=evidence,
+                         cross_cloud=bool(CROSS_CLOUD.search(fixed)))
 
 
 def adjust_gate(scores_selected: list[str], executed: list[str], u: Understanding) -> tuple[list[str], str]:
     """Routing safety net. Returns (selected experts, note). The note is empty when the gate's choice is kept.
-    Rules, in order: small talk is left to the gate; a real question may never end up with no expert; a learning question must reach
+    Rules, in order: small talk is left to the gate; a real question may never end up with no expert; a question about a cloud with no SDK
+    index (AWS, Google Cloud, or several clouds at once) goes to live docs only; a learning question must reach
     the live-docs expert; a question that names a code symbol and nothing else must reach the SDK expert."""
     selected = list(scores_selected)
     if u.intent == "chitchat":
         return selected, ""
+    sdk_ok = (u.route or {}).get("sdk_applicable", True)  # the installed-SDK index only covers Azure
     if not executed:  # the gate called a real question small talk
-        pick = "sdk" if u.intent == "reference" and u.symbols and not u.topics else "live"
+        pick = "sdk" if sdk_ok and u.intent == "reference" and u.symbols and not u.topics else "live"
         return [pick], f"gate selected no expert for a {u.intent} question; routed to {pick}"
+    if not sdk_ok and selected != ["live"]:
+        return ["live"], "the SDK reference index only covers Azure packages, so this question is answered from the providers' live documentation"
     if u.intent == "learn" and "live" not in selected and "synthesis" not in selected:
         return (selected + ["live"])[:2], "learning question: added the live-docs expert"
     return selected, ""

@@ -2,7 +2,7 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 from .models import RetrievalDecision, SearchResult
 from .routing import ReasoningEngine
-from .learn import LearnUnavailable
+from .docs import DocsUnavailable as LearnUnavailable
 from .services import McpRegistry, PermissionChecker, RagService, merge_top_ten, retrieval_confidence
 
 
@@ -25,8 +25,8 @@ def build_workflow(reasoner: ReasoningEngine, rag: RagService, mcp: McpRegistry,
         warnings = []
         try:
             results += await mcp.search(d.query, mcp_sources, state["user_id"])
-        except LearnUnavailable:
-            warnings.append("Microsoft Learn is unavailable. Live results could not be retrieved.")
+        except LearnUnavailable as exc:
+            warnings.append(str(exc) or "Documentation is unavailable. Live results could not be retrieved.")
         degraded = {note for r in results for note in r.metadata.get("degraded", [])}
         warnings += sorted(degraded)
         merged = merge_top_ten(results)

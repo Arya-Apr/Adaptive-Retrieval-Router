@@ -13,7 +13,8 @@ import re
 import time
 
 from ..config import settings
-from ..learn import Learn, LearnUnavailable
+from ..docs import DocsUnavailable as LearnUnavailable
+from ..providers import PROVIDERS, scope_query
 from ..nlp import current_focus, rank_learn_results
 from ..retrieval import HybridRetriever
 from .llm import LLM, LLMUnavailable
@@ -188,19 +189,35 @@ class SDKExpert(Expert):
 
 
 # ------------------------------------------------------------------------------------------------ Live docs expert
-LIVE_SYSTEM = """You are the Live Docs Expert for current Microsoft Learn documentation.
-Call search_learn with a short query, then you MUST call fetch_page with the number of the best result and read the page.
-Then answer in at most 4 sentences using only what you read, citing evidence like [1]. If the pages do not answer the
-question, say so plainly."""
+def live_system(labels: list[str]) -> str:
+    many = len(labels) > 1
+    names = " and ".join(labels)
+    return (f"You are the Live Docs Expert for current {names}.\n"
+            "Call search_learn with a short query, then you MUST call fetch_page with the number of the best result and read the page.\n"
+            + ("Results come from several clouds and are tagged with their provider. Answer for EACH cloud asked about, keeping them separate,\n"
+               "then say in one sentence how they differ. Use at most 6 sentences, citing evidence like [1]. " if many else
+               "Then answer in at most 4 sentences using only what you read, citing evidence like [1]. ")
+            + "If the pages do not answer the question, say so plainly.")
+
+
+LIVE_SYSTEM = live_system(["Microsoft Learn documentation"])
 PAGE_CHARS = 5000
+PER_CLOUD_HITS = {1: 5, 2: 3, 3: 2}  # how many results each consulted cloud contributes, by number of clouds
+
+
+def _route_sources() -> list[tuple[str, str, str]]:
+    """(provider id, citation source, doc label) for each cloud the smart router chose; Azure only when no router decided."""
+    route = (current_focus().route if current_focus() else None) or {}
+    ids = [i for i in route.get("search", []) if i in PROVIDERS] or ["azure"]
+    return [(i, PROVIDERS[i].docs_source, PROVIDERS[i].docs_label) for i in ids]
 
 
 class LiveDocsExpert(Expert):
     name = "live"
 
-    def __init__(self, llm: LLM, learn: Learn, **kw):
+    def __init__(self, llm: LLM, learn, **kw):
         super().__init__(llm, **kw)
-        self.learn = learn
+        self.learn = learn  # a DocsHub (or any object with search/fetch)
 
     async def run(self, query: str, upstream=None) -> ExpertOutput:
         return await self._timed(self._run, query)
@@ -208,15 +225,36 @@ class LiveDocsExpert(Expert):
     async def _run(self, query: str) -> ExpertOutput:
         ev, fetched = Evidence(self.name), set()
         warnings: list[str] = []
-        user_msg, system, search_q = focused(query, LIVE_SYSTEM)
+        clouds = _route_sources()
+        sources = [s for _, s, _ in clouds]
+        labels = [label for _, _, label in clouds]
+        short = {PROVIDERS[i].docs_source: PROVIDERS[i].short for i, _, _ in clouds}
+        user_msg, system, search_q = focused(query, live_system(labels))
         intent = (current_focus().intent if current_focus() else "")
+        per_cloud = PER_CLOUD_HITS.get(len(clouds), 2)
 
         async def search_learn(query: str) -> str:
-            hits = await self.learn.search(query, ["microsoft-learn"], "agent")
+            focus = current_focus()
+            asked = [scope_query(query, pid, focus.topics if focus else [], bool(focus and focus.cross_cloud), len(clouds) > 1) for pid, _, _ in clouds]
+            outcomes = await asyncio.gather(*(self.learn.search(q, [s], "agent") for q, s in zip(asked, sources)), return_exceptions=True)
+            failed = [(s, o) for s, o in zip(sources, outcomes) if isinstance(o, BaseException)]
+            for s, o in failed:
+                if not isinstance(o, LearnUnavailable):
+                    raise o
+            if failed and len(failed) == len(sources):
+                raise failed[0][1]
+            for s, o in failed:  # some clouds answered, one did not: say so rather than silently answer from fewer
+                msg = f"{short[s]}: {o}" if str(o) else f"{labels[sources.index(s)]} is unavailable"
+                if msg not in warnings:
+                    warnings.append(msg)
             lines = []
-            for h in rank_learn_results(hits, intent)[:5]:  # learning questions: official overviews before forum threads
-                n = ev.add(h.title, h.url, "microsoft-learn", h.snippet, None)
-                lines.append(f"[{n}] {h.title}: {first_sentence(h.snippet, 220)}")
+            for s, o in zip(sources, outcomes):
+                if isinstance(o, BaseException):
+                    continue
+                for h in rank_learn_results(o, intent)[:per_cloud]:  # learning questions: official overviews before forum threads
+                    n = ev.add(h.title, h.url, s, h.snippet, None)
+                    tag = f"({short[s]}) " if len(clouds) > 1 else ""
+                    lines.append(f"[{n}] {tag}{h.title}: {first_sentence(h.snippet, 220)}")
             return "\n".join(lines) or "no results"
 
         async def fetch_page(id: int) -> str:
@@ -228,7 +266,7 @@ class LiveDocsExpert(Expert):
             item.snippet = " ".join(page.split())[:600]
             return " ".join(page.split())[:PAGE_CHARS]
 
-        tools = [Tool("search_learn", "Search current Microsoft Learn documentation. Returns numbered results.",
+        tools = [Tool("search_learn", f"Search current {' and '.join(labels)}. Returns numbered results.",
                       {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]}, search_learn),
                  Tool("fetch_page", "Read the full page of search result number `id`.",
                       {"type": "object", "properties": {"id": {"type": "integer"}}, "required": ["id"]}, fetch_page)]
@@ -236,17 +274,17 @@ class LiveDocsExpert(Expert):
         try:
             if self.use_llm:
                 try:
-                    if self.fast:  # search + read the top page deterministically, then ONE model call to summarize it
+                    if self.fast:  # search + read the top page of each cloud deterministically, then ONE model call to summarize
                         t0 = time.perf_counter()
                         await search_learn(search_q)
                         steps.append(Step(kind="tool", name="search_learn", detail=search_q, ms=round((time.perf_counter() - t0) * 1000, 1)))
                         if ev.items:
-                            text = await self._read_top_page(query, ev, fetch_page, steps, usage, warnings, system)
+                            text = await self._read_top_pages(query, ev, fetch_page, steps, usage, warnings, system, sources, short)
                     else:
                         res = await run_loop(self.llm, system, user_msg, tools, max_steps=self.max_steps, timeout=self.loop_timeout)
                         steps, usage, text = res.steps, res.usage, res.text
                     if not self.fast and ev.items and not fetched:  # the model skipped the read step: do it for it, then summarize the real page
-                        text = await self._read_top_page(query, ev, fetch_page, steps, usage, warnings, system) or text
+                        text = await self._read_top_pages(query, ev, fetch_page, steps, usage, warnings, system, sources, short) or text
                 except LLMUnavailable as exc:
                     warnings.append(f"LLM unavailable ({exc}); returned search results without summarizing")
                     mode = "deterministic"
@@ -254,12 +292,13 @@ class LiveDocsExpert(Expert):
                 mode = "deterministic"
             if not ev.items:
                 await search_learn(search_q)
-        except LearnUnavailable:
+        except LearnUnavailable as exc:
+            reason = str(exc) or f"{' and '.join(labels)} is unavailable. Live results could not be retrieved."
             return ExpertOutput(expert=self.name, status="error", answer="", confidence=0.0, steps=steps, usage=usage,
-                                warnings=["Microsoft Learn is unavailable. Live results could not be retrieved."])
+                                warnings=[reason])
         if mode == "deterministic" or not text.strip():
             mode = "deterministic"
-            top = ev.items[:3]
+            top = _spread(ev.items, sources, 3)
             text = " ".join(f"{c.title}: {first_sentence(c.snippet)} [{c.id}]" for c in top) if top else ""
         cited = ev.cited(text) or ev.items[:1]
         grounded = bool(ev.cited(text))
@@ -269,25 +308,42 @@ class LiveDocsExpert(Expert):
         return ExpertOutput(expert=self.name, status="ok" if mode == "llm" else "degraded", mode=mode, answer=text,
                             confidence=confidence, citations=cited if ev.items else [], steps=steps, usage=usage, warnings=warnings)
 
-
-    async def _read_top_page(self, query, ev, fetch_page, steps, usage, warnings, system=LIVE_SYSTEM) -> str:
-        top = ev.items[0]
+    async def _read_top_pages(self, query, ev, fetch_page, steps, usage, warnings, system, sources, short) -> str:
+        """Read the best page of each consulted cloud (in parallel), then ask the model once about all of them."""
+        tops = _spread(ev.items, sources, 1)
         started = time.perf_counter()
-        try:
-            page = await fetch_page(top.id)
-        except LearnUnavailable:
-            warnings.append("page fetch failed; summarized search results only")
+        pages = await asyncio.gather(*(fetch_page(t.id) for t in tops), return_exceptions=True)
+        good = []
+        for t, p in zip(tops, pages):
+            if isinstance(p, BaseException):
+                if not isinstance(p, LearnUnavailable):
+                    raise p
+                warnings.append("page fetch failed; summarized search results only" if len(tops) == 1 else
+                                f"{short.get(t.source, t.source)} page fetch failed; summarized its search results only")
+            else:
+                good.append((t, p))
+                steps.append(Step(kind="tool", name="fetch_page", detail=f"auto-fetch [{t.id}] {t.title}",
+                                  ms=round((time.perf_counter() - started) * 1000, 1)))
+        if not good:
             return ""
-        steps.append(Step(kind="tool", name="fetch_page", detail=f"auto-fetch [{top.id}] {top.title}",
-                          ms=round((time.perf_counter() - started) * 1000, 1)))
+        many = len(sources) > 1
+        body = "\n\n".join(f"Page [{t.id}]{' (' + short.get(t.source, t.source) + ')' if many else ''} {t.title}:\n{p[: PAGE_CHARS // len(good)]}" for t, p in good)
         llm_started = time.perf_counter()
         res = await self.llm.chat([{"role": "system", "content": system}, {"role": "user", "content":
-                                  f"Question: {query}\n\nPage [{top.id}] {top.title}:\n{page}\n\n"
-                                  f"Answer using this page, citing [{top.id}]."}],
+                                  f"Question: {query}\n\n{body}\n\nAnswer using {'these pages' if many else 'this page'}, citing "
+                                  + ", ".join(f"[{t.id}]" for t, _ in good) + "."}],
                                   timeout=self.loop_timeout, max_tokens=settings.expert_max_tokens)
         usage.add(Usage(llm_calls=1, prompt_tokens=res.prompt_tokens, completion_tokens=res.completion_tokens))
         steps.append(Step(kind="llm", name="summarize_page", detail=res.content[:120], ms=round((time.perf_counter() - llm_started) * 1000, 1)))
         return res.content
+
+
+def _spread(items, sources, per_source):
+    """The first `per_source` evidence items of each consulted cloud, in the router's cloud order."""
+    out = []
+    for s in sources:
+        out += [c for c in items if c.source == s][:per_source]
+    return out or items[:per_source]
 
 
 # ------------------------------------------------------------------------------------------------ Synthesis expert
