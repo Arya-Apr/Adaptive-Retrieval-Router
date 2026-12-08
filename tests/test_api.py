@@ -35,7 +35,8 @@ def test_search_serves_top5_hybrid_rerank_with_score_provenance():
 
 
 def test_api_survives_vector_index_outage(monkeypatch):
-    from adaptive_router.main import retriever
+    from adaptive_router.main import retrieval_cache, retriever
+    retrieval_cache.invalidate()  # a cached clean result would (correctly) be served instead; this test is about a cold query during an outage
     with TestClient(app) as client:
         monkeypatch.setattr(retriever, "dense_ready", False)
         payload = client.post("/v1/search", json={"query": "upload_blob", "user_id": "public"}).json()

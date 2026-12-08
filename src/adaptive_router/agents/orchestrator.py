@@ -1,5 +1,6 @@
 """LangGraph workflow: gate -> activated experts (parallel) -> [synthesis] -> judge, with fallbacks at every stage."""
 import asyncio
+import hashlib
 import logging
 import time
 import uuid
@@ -7,8 +8,9 @@ from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
+from ..caching import AnswerCache, query_hash
 from ..config import settings
-from ..nlp import Understanding, adjust_gate, reset_focus, set_focus, understand
+from ..nlp import NLP_VERSION, Understanding, adjust_gate, reset_focus, set_focus, understand
 from ..retrieval import HybridRetriever
 from .experts import Expert
 from .gating import Gate, executed_for
@@ -29,8 +31,9 @@ class State(TypedDict, total=False):
 
 
 class Orchestrator:
-    def __init__(self, gate: Gate, experts: dict[str, Expert], retriever: HybridRetriever, *, expert_timeout: float | None = None):
-        self.gate, self.experts, self.retriever = gate, experts, retriever
+    def __init__(self, gate: Gate, experts: dict[str, Expert], retriever: HybridRetriever, *, expert_timeout: float | None = None,
+                 answers: AnswerCache | None = None):
+        self.gate, self.experts, self.retriever, self.answers = gate, experts, retriever, answers
         self.expert_timeout = expert_timeout or settings.expert_timeout_s
         graph = StateGraph(State)
         graph.add_node("gate", self._gate)
@@ -87,7 +90,55 @@ class Orchestrator:
                ", ".join(f"{c.title} [{c.id}]" for c in cites) if cites else ""
         return text, cites, ["Answered by raw keyword retrieval because every expert failed"]
 
+    def pipeline_id(self) -> str:
+        """Hash of everything that determines an answer. It is part of every answer-cache key, so changing the index, the gate, the model,
+        the prompts, the fast-path switch or the NLP rules makes every earlier answer unreachable (no manual flush needed)."""
+        from . import experts as ex
+        parts = [self.retriever.index_id, self.gate.identity(), NLP_VERSION, ex.SDK_SYSTEM, ex.LIVE_SYSTEM, ex.SYNTH_SYSTEM,
+                 str(settings.gate_none_threshold), str(settings.gate_second_threshold)]
+        for name in sorted(self.experts):
+            e = self.experts[name]
+            parts.append(f"{name}:{getattr(e.llm, 'model', type(e.llm).__name__)}:{e.use_llm}:{getattr(e, 'fast', False)}")
+        return hashlib.sha256("|".join(parts).encode()).hexdigest()[:16]
+
+    @staticmethod
+    def cache_ttl(resp: AskResponse) -> int | None:
+        """Only complete, confident, undegraded answers are worth remembering; anything else is recomputed next time."""
+        if resp.degraded or resp.warnings or not resp.experts or not resp.answer.strip() or resp.confidence < 0.35:
+            return None
+        if any(e.status != "ok" or e.mode != "llm" for e in resp.experts):
+            return None
+        return settings.cache_answer_ttl_s if any(e.expert in ("live", "synthesis") for e in resp.experts) else settings.cache_answer_sdk_ttl_s
+
     async def ask(self, query: str, user_id: str) -> AskResponse:
+        """Answer cache in front of the guarded pipeline. A repeated question is answered from memory in milliseconds; identical
+        concurrent questions share one computation (single-flight)."""
+        started = time.perf_counter()
+        if self.answers is None or not self.answers.enabled:
+            return await self._guarded(query, user_id)
+        u = understand(query)
+        if u.intent == "chitchat" or len(u.cleaned) < 2:
+            return await self._guarded(query, user_id)
+        key = self.answers.cache.key("answer", self.pipeline_id(), query_hash(u.cleaned))
+        box: dict = {}
+
+        async def compute():
+            resp = await self._guarded(query, user_id)
+            box["resp"] = resp
+            return resp.model_dump(mode="json"), self.cache_ttl(resp)
+        value, how, age = await self.answers.fetch(key, compute)
+        if how == "computed" and "resp" in box:
+            return box["resp"]
+        total = round((time.perf_counter() - started) * 1000, 1)
+        resp = AskResponse.model_validate(value)
+        update = {"request_id": str(uuid.uuid4()), "query": query, "latency_ms": total}
+        if how == "hit":
+            update.update(served_from_cache=True, cache_age_s=round(age, 1), timings_ms={"cache": total, "total": total})
+        else:  # joined an identical in-flight request
+            update.update(timings_ms={**resp.timings_ms, "shared_wait": total, "total": total})
+        return resp.model_copy(update=update)
+
+    async def _guarded(self, query: str, user_id: str) -> AskResponse:
         """Never raises and never takes longer than ASK_TIMEOUT_S: any failure becomes a degraded answer, not an HTTP 500."""
         started = time.perf_counter()
         understanding = understand(query)

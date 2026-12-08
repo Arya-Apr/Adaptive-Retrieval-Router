@@ -1,10 +1,13 @@
 import asyncio
+import hashlib
 import json
 from urllib.parse import urlparse
 
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 
+from .caching import AsyncCache, query_hash
+from .config import settings
 from .models import SearchResult
 
 ENDPOINT = "https://learn.microsoft.com/api/mcp"
@@ -17,17 +20,29 @@ class LearnUnavailable(Exception):
 
 
 class Learn:
+    """Microsoft Learn over MCP. Each uncached call opens a fresh MCP session over the internet (1 to 3 s), so results are cached:
+    searches for CACHE_LEARN_TTL_S and pages for CACHE_PAGE_TTL_S. Failures are never cached."""
+
+    def __init__(self, cache: AsyncCache | None = None):
+        self.cache = cache
+
     async def search(self, query: str, sources: list[str], user_id: str):
         if "microsoft-learn" not in sources:
             return []
+        key = self.cache.key("learn", "search", query_hash(query)) if self.cache and self.cache.enabled else None
+        if key and (hit := await self.cache.get("learn", key)) is not None:
+            return [SearchResult(**h) for h in hit["hits"]]
+        hits = await self._search_remote(query)
+        if key and hits:
+            await self.cache.set("learn", key, {"hits": [h.model_dump() for h in hits]}, settings.cache_learn_ttl_s)
+        return hits
+
+    async def _search_remote(self, query: str):
         try:
             async with asyncio.timeout(18), streamablehttp_client(ENDPOINT) as (reader, writer, _):
                 async with ClientSession(reader, writer) as session:
                     await session.initialize()
-                    available = await session.list_tools()
-                    if TOOL not in {t.name for t in available.tools}:
-                        raise ValueError("Search unavailable")
-                    result = await session.call_tool(TOOL, {"query": query})
+                    result = await session.call_tool(TOOL, {"query": query})  # a missing tool comes back as isError: no list_tools round trip
                     if result.isError:
                         raise ValueError("Search failed")
                     rows = []
@@ -52,6 +67,15 @@ class Learn:
         parsed = urlparse(url)
         if parsed.scheme != "https" or parsed.hostname != "learn.microsoft.com":
             raise ValueError("only https://learn.microsoft.com pages can be fetched")
+        key = self.cache.key("learn", "page", hashlib.sha256(url.encode()).hexdigest()[:32]) if self.cache and self.cache.enabled else None
+        if key and (hit := await self.cache.get("learn", key)) is not None:
+            return hit["text"]
+        text = await self._fetch_remote(url)
+        if key and text.strip():
+            await self.cache.set("learn", key, {"text": text}, settings.cache_page_ttl_s)
+        return text
+
+    async def _fetch_remote(self, url: str) -> str:
         try:
             async with asyncio.timeout(25), streamablehttp_client(ENDPOINT) as (reader, writer, _):
                 async with ClientSession(reader, writer) as session:

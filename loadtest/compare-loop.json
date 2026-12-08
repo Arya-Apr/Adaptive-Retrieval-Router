@@ -1,0 +1,179 @@
+{
+ "label": "loop",
+ "passes": [
+  {
+   "rows": [
+    {
+     "q": "I want to learn about Azure AI, which document should I re",
+     "status": 200,
+     "wall_ms": 8913,
+     "cached": false,
+     "degraded": false,
+     "intent": "learn",
+     "experts": [
+      "live"
+     ],
+     "llm_calls": 3,
+     "confidence": 0.95
+    },
+    {
+     "q": "How do I upload a blob with the Python SDK?",
+     "status": 200,
+     "wall_ms": 12499,
+     "cached": false,
+     "degraded": false,
+     "intent": "howto",
+     "experts": [
+      "live"
+     ],
+     "llm_calls": 3,
+     "confidence": 0.95
+    },
+    {
+     "q": "What are the latest Azure storage redundancy options?",
+     "status": 200,
+     "wall_ms": 10547,
+     "cached": false,
+     "degraded": false,
+     "intent": "latest",
+     "experts": [
+      "live"
+     ],
+     "llm_calls": 3,
+     "confidence": 0.95
+    },
+    {
+     "q": "Compare the Python SDK's credential classes with current A",
+     "status": 200,
+     "wall_ms": 18686,
+     "cached": false,
+     "degraded": true,
+     "intent": "compare",
+     "experts": [
+      "sdk",
+      "live",
+      "synthesis"
+     ],
+     "llm_calls": 5,
+     "confidence": 0.855
+    },
+    {
+     "q": "Why does upload_blob raise ResourceExistsError?",
+     "status": 200,
+     "wall_ms": 8780,
+     "cached": false,
+     "degraded": false,
+     "intent": "troubleshoot",
+     "experts": [
+      "live"
+     ],
+     "llm_calls": 3,
+     "confidence": 0.95
+    },
+    {
+     "q": "Where do I start with Azure Machine Learning?",
+     "status": 200,
+     "wall_ms": 9556,
+     "cached": false,
+     "degraded": false,
+     "intent": "learn",
+     "experts": [
+      "live"
+     ],
+     "llm_calls": 3,
+     "confidence": 0.95
+    }
+   ],
+   "median_ms": 10052,
+   "mean_ms": 11497,
+   "max_ms": 18686
+  },
+  {
+   "rows": [
+    {
+     "q": "I want to learn about Azure AI, which document should I re",
+     "status": 200,
+     "wall_ms": 1,
+     "cached": true,
+     "degraded": false,
+     "intent": "learn",
+     "experts": [
+      "live"
+     ],
+     "llm_calls": 3,
+     "confidence": 0.95
+    },
+    {
+     "q": "How do I upload a blob with the Python SDK?",
+     "status": 200,
+     "wall_ms": 1,
+     "cached": true,
+     "degraded": false,
+     "intent": "howto",
+     "experts": [
+      "live"
+     ],
+     "llm_calls": 3,
+     "confidence": 0.95
+    },
+    {
+     "q": "What are the latest Azure storage redundancy options?",
+     "status": 200,
+     "wall_ms": 1,
+     "cached": true,
+     "degraded": false,
+     "intent": "latest",
+     "experts": [
+      "live"
+     ],
+     "llm_calls": 3,
+     "confidence": 0.95
+    },
+    {
+     "q": "Compare the Python SDK's credential classes with current A",
+     "status": 200,
+     "wall_ms": 13688,
+     "cached": false,
+     "degraded": true,
+     "intent": "compare",
+     "experts": [
+      "sdk",
+      "live",
+      "synthesis"
+     ],
+     "llm_calls": 5,
+     "confidence": 0.855
+    },
+    {
+     "q": "Why does upload_blob raise ResourceExistsError?",
+     "status": 200,
+     "wall_ms": 1,
+     "cached": true,
+     "degraded": false,
+     "intent": "troubleshoot",
+     "experts": [
+      "live"
+     ],
+     "llm_calls": 3,
+     "confidence": 0.95
+    },
+    {
+     "q": "Where do I start with Azure Machine Learning?",
+     "status": 200,
+     "wall_ms": 1,
+     "cached": true,
+     "degraded": false,
+     "intent": "learn",
+     "experts": [
+      "live"
+     ],
+     "llm_calls": 3,
+     "confidence": 0.95
+    }
+   ],
+   "median_ms": 1,
+   "mean_ms": 2282,
+   "max_ms": 13688
+  }
+ ]
+}

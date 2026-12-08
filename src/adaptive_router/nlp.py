@@ -14,6 +14,7 @@ import difflib
 import re
 from dataclasses import asdict, dataclass, field
 
+NLP_VERSION = "nlp-1"  # bump when rules change: it is part of the answer-cache identity
 INTENTS = ("chitchat", "learn", "compare", "troubleshoot", "latest", "howto", "reference", "lookup")
 
 # Canonical Azure service names with the phrasings people use. Order matters: the more specific entry comes first.

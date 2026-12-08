@@ -12,6 +12,7 @@ import math
 import re
 import time
 
+from ..config import settings
 from ..learn import Learn, LearnUnavailable
 from ..nlp import current_focus, rank_learn_results
 from ..retrieval import HybridRetriever
@@ -64,8 +65,17 @@ def focused(query: str, system: str) -> tuple[str, str, str]:
 class Expert:
     name = "expert"
 
-    def __init__(self, llm: LLM, *, use_llm: bool = True, loop_timeout: float = 25.0, max_steps: int = 4):
-        self.llm, self.use_llm, self.loop_timeout, self.max_steps = llm, use_llm, loop_timeout, max_steps
+    def __init__(self, llm: LLM, *, use_llm: bool = True, loop_timeout: float = 25.0, max_steps: int = 4, fast: bool = False):
+        self.llm, self.use_llm, self.loop_timeout, self.max_steps, self.fast = llm, use_llm, loop_timeout, max_steps, fast
+
+    async def _ask_model(self, system: str, user: str, steps: list, usage, name: str) -> str:
+        """One bounded model call (the fast path's only one): record it as a step and add its tokens to the usage."""
+        started = time.perf_counter()
+        res = await self.llm.chat([{"role": "system", "content": system}, {"role": "user", "content": user}],
+                                  timeout=self.loop_timeout, max_tokens=settings.expert_max_tokens)
+        usage.add(Usage(llm_calls=1, prompt_tokens=res.prompt_tokens, completion_tokens=res.completion_tokens))
+        steps.append(Step(kind="llm", name=name, detail=res.content[:120], ms=round((time.perf_counter() - started) * 1000, 1)))
+        return res.content
 
     async def _timed(self, fn, *args) -> ExpertOutput:
         started = time.perf_counter()
@@ -79,6 +89,9 @@ SDK_SYSTEM = """You are the SDK Expert for the installed Azure Python SDK (azure
 Work in this order: call search_sdk with a short search phrase, pick the best symbol, call inspect_sdk on it to verify it
 exists in the installed package, then answer in at most 3 sentences. Cite evidence with its number like [1].
 Never recommend a symbol that inspect_sdk reports as NOT FOUND, and never invent symbols. If nothing fits, say so."""
+SDK_FAST_SYSTEM = """You are the SDK Expert for the installed Azure Python SDK. Using ONLY the verified candidates provided, answer in at most
+3 sentences and cite evidence with its number like [1]. Never recommend a symbol marked NOT FOUND and never invent symbols.
+If no candidate fits, say so."""
 
 
 class SDKExpert(Expert):
@@ -118,8 +131,22 @@ class SDKExpert(Expert):
         mode, steps, usage, text = "llm", [], Usage(), ""
         if self.use_llm:
             try:
-                res = await run_loop(self.llm, system, user_msg, tools, max_steps=self.max_steps, timeout=self.loop_timeout)
-                steps, usage, text = res.steps, res.usage, res.text
+                if self.fast:  # search + verify deterministically, then ONE model call to write the answer
+                    t0 = time.perf_counter()
+                    await search_sdk(search_q)
+                    steps.append(Step(kind="tool", name="search_sdk", detail=search_q, ms=round((time.perf_counter() - t0) * 1000, 1)))
+                    top = ev.items[:2]
+                    if top:
+                        t0 = time.perf_counter()
+                        described = await asyncio.gather(*(inspect_sdk(c.title) for c in top))
+                        steps.append(Step(kind="tool", name="inspect_sdk", detail=", ".join(c.title for c in top),
+                                          ms=round((time.perf_counter() - t0) * 1000, 1)))
+                        cands = "\n".join(f"[{c.id}] {c.title}: {d} | {first_sentence(c.snippet, 200)}" for c, d in zip(top, described))
+                        text = await self._ask_model(SDK_FAST_SYSTEM + system[len(SDK_SYSTEM):],  # system = SDK_SYSTEM [+ "\n" + NLP hint]
+                                                     f"Question: {query}\n\nVerified candidates:\n{cands}", steps, usage, "answer")
+                else:
+                    res = await run_loop(self.llm, system, user_msg, tools, max_steps=self.max_steps, timeout=self.loop_timeout)
+                    steps, usage, text = res.steps, res.usage, res.text
             except LLMUnavailable as exc:
                 warnings.append(f"LLM unavailable ({exc}); answered from retrieval only")
                 mode = "deterministic"
@@ -209,9 +236,16 @@ class LiveDocsExpert(Expert):
         try:
             if self.use_llm:
                 try:
-                    res = await run_loop(self.llm, system, user_msg, tools, max_steps=self.max_steps, timeout=self.loop_timeout)
-                    steps, usage, text = res.steps, res.usage, res.text
-                    if ev.items and not fetched:  # the model skipped the read step: do it for it, then summarize the real page
+                    if self.fast:  # search + read the top page deterministically, then ONE model call to summarize it
+                        t0 = time.perf_counter()
+                        await search_learn(search_q)
+                        steps.append(Step(kind="tool", name="search_learn", detail=search_q, ms=round((time.perf_counter() - t0) * 1000, 1)))
+                        if ev.items:
+                            text = await self._read_top_page(query, ev, fetch_page, steps, usage, warnings, system)
+                    else:
+                        res = await run_loop(self.llm, system, user_msg, tools, max_steps=self.max_steps, timeout=self.loop_timeout)
+                        steps, usage, text = res.steps, res.usage, res.text
+                    if not self.fast and ev.items and not fetched:  # the model skipped the read step: do it for it, then summarize the real page
                         text = await self._read_top_page(query, ev, fetch_page, steps, usage, warnings, system) or text
                 except LLMUnavailable as exc:
                     warnings.append(f"LLM unavailable ({exc}); returned search results without summarizing")
@@ -246,12 +280,13 @@ class LiveDocsExpert(Expert):
             return ""
         steps.append(Step(kind="tool", name="fetch_page", detail=f"auto-fetch [{top.id}] {top.title}",
                           ms=round((time.perf_counter() - started) * 1000, 1)))
+        llm_started = time.perf_counter()
         res = await self.llm.chat([{"role": "system", "content": system}, {"role": "user", "content":
                                   f"Question: {query}\n\nPage [{top.id}] {top.title}:\n{page}\n\n"
                                   f"Answer using this page, citing [{top.id}]."}],
-                                  timeout=self.loop_timeout)
+                                  timeout=self.loop_timeout, max_tokens=settings.expert_max_tokens)
         usage.add(Usage(llm_calls=1, prompt_tokens=res.prompt_tokens, completion_tokens=res.completion_tokens))
-        steps.append(Step(kind="llm", name="summarize_page", detail=res.content[:120]))
+        steps.append(Step(kind="llm", name="summarize_page", detail=res.content[:120], ms=round((time.perf_counter() - llm_started) * 1000, 1)))
         return res.content
 
 
@@ -293,8 +328,11 @@ class SynthesisExpert(Expert):
         mode, steps, usage, text = "llm", [], Usage(), ""
         if self.use_llm:
             try:
-                res = await run_loop(self.llm, SYNTH_SYSTEM, prompt, tools, max_steps=3, timeout=self.loop_timeout)
-                steps, usage, text = res.steps, res.usage, res.text
+                if self.fast:  # both sides' findings are already in the prompt: one model call, no tool loop
+                    text = await self._ask_model(SYNTH_SYSTEM, prompt, steps, usage, "compare")
+                else:
+                    res = await run_loop(self.llm, SYNTH_SYSTEM, prompt, tools, max_steps=3, timeout=self.loop_timeout)
+                    steps, usage, text = res.steps, res.usage, res.text
             except LLMUnavailable as exc:
                 warnings.append(f"LLM unavailable ({exc}); presented both sides without comparing")
                 mode = "deterministic"

@@ -37,8 +37,8 @@ class ScriptedLLM(LLM):
     def __init__(self, *results: ChatResult):
         self.results, self.requests = list(results), []
 
-    async def chat(self, messages, tools=None, schema=None, timeout=30.0):
-        self.requests.append({"messages": messages, "tools": tools, "schema": schema})
+    async def chat(self, messages, tools=None, schema=None, timeout=30.0, max_tokens=None):
+        self.requests.append({"messages": messages, "tools": tools, "schema": schema, "max_tokens": max_tokens})
         return self.results.pop(0) if len(self.results) > 1 else self.results[0]
 
 

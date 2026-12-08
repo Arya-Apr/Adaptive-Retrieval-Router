@@ -238,7 +238,9 @@ def test_ask_is_traced_and_metrics_and_invalidation_are_guarded(monkeypatch):
         assert client.post("/v1/cache/invalidate", json={"scope": "all"}).status_code == 403
         monkeypatch.setattr(settings, "admin_token", "s3cret")
         assert client.post("/v1/cache/invalidate", json={"scope": "all"}, headers={"x-admin-token": "nope"}).status_code == 403
-        assert client.post("/v1/cache/invalidate", json={"scope": "all"}, headers={"x-admin-token": "s3cret"}).json() == {"removed": {"retrieval": 0, "gate": 0}}
+        removed = client.post("/v1/cache/invalidate", json={"scope": "all"}, headers={"x-admin-token": "s3cret"}).json()["removed"]
+        assert set(removed) == {"retrieval", "gate", "answer", "learn"} and all(isinstance(n, int) for n in removed.values())
+        assert client.get("/v1/metrics").json()["l1_entries"]["retrieval"] == 0  # the in-process tier was emptied too
         assert client.post("/v1/cache/invalidate", json={"scope": "bogus"}, headers={"x-admin-token": "s3cret"}).status_code == 422
 
 

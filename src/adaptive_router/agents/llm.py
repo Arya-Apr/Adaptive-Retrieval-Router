@@ -28,7 +28,7 @@ class ChatResult:
 
 class LLM:
     async def chat(self, messages: list[dict], tools: list[dict] | None = None, schema: dict | None = None,
-                   timeout: float = 30.0) -> ChatResult:
+                   timeout: float = 30.0, max_tokens: int | None = None) -> ChatResult:
         raise NotImplementedError
 
 
@@ -40,9 +40,11 @@ class OllamaLLM(LLM):
         self.base_url = (base_url or settings.ollama_base_url).rstrip("/")
         self.model = model or settings.ollama_model
 
-    async def chat(self, messages, tools=None, schema=None, timeout=30.0) -> ChatResult:
-        body = {"model": self.model, "messages": messages, "stream": False, "think": False,
+    async def chat(self, messages, tools=None, schema=None, timeout=30.0, max_tokens=None) -> ChatResult:
+        body = {"model": self.model, "messages": messages, "stream": False, "think": False, "keep_alive": settings.ollama_keep_alive,
                 "options": {"temperature": 0, "seed": 7, "num_ctx": 8192}}
+        if max_tokens:
+            body["options"]["num_predict"] = max_tokens  # cap generation: expert answers are 3 to 4 sentences
         if tools:
             body["tools"] = tools
         if schema:
@@ -66,7 +68,7 @@ class StubLLM(LLM):
         self.handler = handler or (lambda m, t, s: ChatResult("stub"))
         self.calls: list[list[dict]] = []
 
-    async def chat(self, messages, tools=None, schema=None, timeout=30.0) -> ChatResult:
+    async def chat(self, messages, tools=None, schema=None, timeout=30.0, max_tokens=None) -> ChatResult:
         self.calls.append(messages)
         return self.handler(messages, tools, schema)
 

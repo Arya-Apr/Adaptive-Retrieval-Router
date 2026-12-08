@@ -16,7 +16,7 @@ from .agents.llm import OllamaLLM
 from .agents.orchestrator import Orchestrator
 from .agents.types import AskRequest, AskResponse
 from .cache import RouteCache
-from .caching import AsyncCache, Stats, SyncCache
+from .caching import AnswerCache, AsyncCache, LocalCache, Stats, SyncCache
 from .catalog import Catalog
 from .config import settings
 from .learn import Learn
@@ -30,20 +30,25 @@ from .workflow import build_workflow
 log = logging.getLogger("atlas")
 cache_stats = Stats()
 _timeouts = dict(socket_connect_timeout=.3, socket_timeout=.3)  # a slow Redis must never slow a request: fail open instead
-retrieval_cache = SyncCache(Redis.from_url(settings.redis_url, **_timeouts) if settings.redis_url else None, settings.cache_namespace, cache_stats)
-gate_cache = AsyncCache(AsyncRedis.from_url(settings.redis_url, **_timeouts) if settings.redis_url else None, settings.cache_namespace, cache_stats)
+# Every cache layer has an in-process L1 (works with no Redis at all) in front of the optional shared Redis L2.
+_async_redis = AsyncRedis.from_url(settings.redis_url, **_timeouts) if settings.redis_url else None
+retrieval_cache = SyncCache(Redis.from_url(settings.redis_url, **_timeouts) if settings.redis_url else None, settings.cache_namespace, cache_stats,
+                            LocalCache(settings.cache_local_items))
+gate_cache = AsyncCache(_async_redis, settings.cache_namespace, cache_stats, LocalCache(settings.cache_local_items))
+answer_cache = AnswerCache(AsyncCache(_async_redis, settings.cache_namespace, cache_stats, LocalCache(settings.cache_local_items)))
+learn_cache = AsyncCache(_async_redis, settings.cache_namespace, cache_stats, LocalCache(settings.cache_local_items))
 traces = TraceStore(path=settings.trace_file)
 
 catalog = Catalog()
 retriever = HybridRetriever(catalog, cache=retrieval_cache)
-learn = Learn()
+learn = Learn(learn_cache)
 llm = OllamaLLM()
 orchestrator = Orchestrator(
     Gate.from_settings(llm, cache=gate_cache),
-    {"sdk": SDKExpert(llm, retriever, use_llm=settings.agents_use_llm),
-     "live": LiveDocsExpert(llm, learn, use_llm=settings.agents_use_llm),
-     "synthesis": SynthesisExpert(llm, use_llm=settings.agents_use_llm)},
-    retriever)
+    {"sdk": SDKExpert(llm, retriever, use_llm=settings.agents_use_llm, fast=settings.agents_fast_path),
+     "live": LiveDocsExpert(llm, learn, use_llm=settings.agents_use_llm, fast=settings.agents_fast_path),
+     "synthesis": SynthesisExpert(llm, use_llm=settings.agents_use_llm, fast=settings.agents_fast_path)},
+    retriever, answers=answer_cache)
 
 
 @asynccontextmanager
@@ -55,8 +60,8 @@ async def lifespan(app: FastAPI):
     retriever.close()
     if route_cache.redis:
         await route_cache.redis.aclose()
-    if gate_cache.client:
-        await gate_cache.client.aclose()
+    if _async_redis:
+        await _async_redis.aclose()
 
 
 app = FastAPI(title="Adaptive Retrieval Router", version="0.4.0", lifespan=lifespan)
@@ -72,7 +77,7 @@ def _gate_name() -> str:
 async def health():
     return {"status": "ok", "indexed_entries": app.state.entries, "retrieval": {"strategy": retriever.strategy, **app.state.retrieval},
             "agents": {"llm": llm.model if settings.agents_use_llm else None, "gate": _gate_name()},
-            "cache": {"enabled": retrieval_cache.enabled}}
+            "cache": {"enabled": retrieval_cache.enabled, "redis": retrieval_cache.client is not None, "fast_path": settings.agents_fast_path}}
 
 
 @app.post("/v1/search", response_model=SearchResponse)
@@ -116,12 +121,14 @@ async def one_trace(request_id: str):
 
 @app.get("/v1/metrics")
 async def metrics():
-    return {"traces": traces.summary(), "cache": cache_stats.as_dict(), "gate": _gate_name(),
-            "retrieval_index": retriever.index_id, "cache_enabled": retrieval_cache.enabled}
+    return {"traces": traces.summary(), "cache": cache_stats.as_dict(), "gate": _gate_name(), "retrieval_index": retriever.index_id,
+            "cache_enabled": retrieval_cache.enabled, "redis": retrieval_cache.client is not None,
+            "l1_entries": {"retrieval": len(retrieval_cache.local), "gate": len(gate_cache.local), "answer": len(answer_cache.cache.local),
+                           "learn": len(learn_cache.local)}, "pipeline": orchestrator.pipeline_id()}
 
 
 class Invalidate(BaseModel):
-    scope: Literal["retrieval", "gate", "all"]
+    scope: Literal["retrieval", "gate", "answer", "learn", "all"]
 
 
 @app.post("/v1/cache/invalidate")
@@ -134,4 +141,8 @@ async def invalidate_cache(body: Invalidate, x_admin_token: str = Header(default
         removed["retrieval"] = await asyncio.to_thread(retrieval_cache.invalidate, "ret")
     if body.scope in ("gate", "all"):
         removed["gate"] = await gate_cache.invalidate("gate")
+    if body.scope in ("answer", "all"):
+        removed["answer"] = await answer_cache.cache.invalidate("answer")
+    if body.scope in ("learn", "all"):
+        removed["learn"] = await learn_cache.invalidate("learn")
     return {"removed": removed}
