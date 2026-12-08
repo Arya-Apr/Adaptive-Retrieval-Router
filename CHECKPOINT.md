@@ -35,7 +35,7 @@ Project in one paragraph: FastAPI + LangGraph backend (`src/adaptive_router/`), 
 | 1 | Vector DB + hybrid retrieval + reranking | done | `phase-1-vector-db` | 38c4420 |
 | 2 | Multi-agent orchestration (expert MoE layer) | done | `phase-2-orchestration` | 8ea600f |
 | 3 | Fine-tuning (gating LoRA + embedding tuning) | done | `phase-3-finetuning` | 2f075a3 |
-| 4 | Production ML (tracing, Redis cache, regression gate, load test) | done | `phase-4-production` | PENDING |
+| 4 | Production ML (tracing, Redis cache, regression gate, load test) | done | `phase-4-production` | 374caa6 |
 | 5 | Frontend overhaul | not started | `phase-5-frontend` | — |
 
 Branches are **stacked** (phase N branches from phase N-1) so each phase's diff is reviewable on its own.
@@ -190,3 +190,7 @@ strategies. Full tables: README + `evaluation/results.json`.
 - Regression gate: PASS. Committing/pushing `phase-4-production`.
 - NEXT: record hash in the table, then Phase 5.
 
+
+### 2026-12-08 05:55 — Phase 4 — shipped
+- Committed 374caa6, pushed to origin/phase-4-production. Phase table updated.
+- NEXT: Phase 5 (see RESUME HERE).
