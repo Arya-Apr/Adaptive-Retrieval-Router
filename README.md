@@ -32,6 +32,14 @@ npm run start -- --hostname 127.0.0.1 --port 3000
 
 Open http://127.0.0.1:3000. Try **Compare Python upload_blob with current Azure storage guidance**. The source labels distinguish installed SDK symbols from live citations. Live and hybrid searches send the query text to Microsoft's public endpoint. Use public technical questions. Local searches work offline once the embedding and reranker models have been downloaded (first start fetches about 200 MB from Hugging Face). Set `REDIS_URL` to enable route caching. The default local launch requires no database service.
 
+## Frontend
+
+`frontend/` is a Next.js app with no UI dependencies (plain CSS, no animation library). **Ask the experts** calls `/v1/ask` and shows: the answer with inline `[n]` markers that jump to its sources and an overall confidence meter; the **routing** panel (which gate decided, each expert's score against the 30% / 50% activation thresholds, activated vs pulled in by synthesis, cached decision); **where the time went** (stacked stage bar plus table, and model calls, tokens and cost from `/v1/traces/{id}`); and one card per expert with its status, confidence, latency, own citations and an expandable step log (model vs tool time). Degraded, timed-out and failed experts, low-confidence answers and the no-LLM fallback mode are labelled in words, not only colour. **Classic search** keeps the original `/v1/search` view. The header shows the live retrieval strategy, gate and agent model from `/health`.
+
+Accessibility and motion: keyboard-operable throughout (Ctrl+Enter submits, step logs are `<details>`), skip link, labelled meters, focus moves to the answer when it arrives, status announced through a live region, light and dark themes, responsive down to phone width, and all animation (staggered reveal, meter growth, loading shimmer) is disabled under `prefers-reduced-motion`. The backend does not stream, so the loading state shows elapsed time and the expected duration rather than a made-up progress bar. Set `ROUTER_API_URL` if the API is not on `127.0.0.1:8000`.
+
+Verified by `npm run build` and by driving the production build in Chrome (headless, `playwright-core`) against the real backend, Redis, Qdrant and Ollama: small-talk, comparison (all three experts), classic search, keyboard submit and step expansion, citation anchors, mobile width with dark mode and reduced motion, no console errors. There are no automated frontend tests.
+
 ## SQL and retrieval
 
 On startup, the API rebuilds a SQLite FTS5 index from the installed Azure Identity and Blob Storage packages. Each entry contains its API symbol, docstring, package version and Microsoft Learn citation. One transaction replaces the index and validates row count and citation uniqueness before commit. Parameterized MATCH queries use stemming, weighted BM25 ranking and SQL snippet extraction. The earlier PostgreSQL/pgvector schema remains in `db/init.sql` but is not used.

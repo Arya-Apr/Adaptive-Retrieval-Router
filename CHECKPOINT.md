@@ -7,19 +7,12 @@
 
 ## ▶ RESUME HERE
 
-**Phases 1-4 are done (`phase-1-vector-db` ... `phase-4-production`; Phase 4 hash in the table). Phase 5 (frontend) is next.**
-Next action: `git checkout -b phase-5-frontend` (from `phase-4-production`), then redesign `frontend/` (Next.js) from scratch to surface the
-`/v1/ask` response: gate scores + method, activated experts, per-expert confidence/citations/latency/steps, retrieval strategy, warnings,
-`timings_ms` stage breakdown (also `GET /v1/traces/{id}` for tokens/cost). Tasteful motion, accessible, usable. No model/eval dependency; verify with
-`npm run build`/lint and by driving the real UI against the real backend. Backend facts for the UI: `POST /v1/ask` (AskRequest: query, user_id),
-`/health`, `/v1/metrics`, `/v1/traces`. CORS: check `main.py` has none yet (frontend may need a proxy/rewrite).
-Environment: Docker Desktop works now. Containers I started: `atlas-redis` (redis:7-alpine, :6379) and `atlas-qdrant` (qdrant/qdrant, :6333);
-they are named, mine, and safe to `docker stop/rm`. Start the backend with `REDIS_URL=redis://localhost:6379/0 QDRANT_URL=http://localhost:6333
-uvicorn adaptive_router.main:app --app-dir src --port 8765` (needs Ollama for LLM experts; `ollama stop qwen3:latest` frees VRAM).
-Tests (91) run with or without Redis (real-Redis variants skip if no server). Regression gate: `python evaluation/run.py [--skip-llm]` then
-`python evaluation/check_regression.py` (44 metrics in `evaluation/baseline.json`).
-Open items: SDK expert confidence saturates ~0.998 (uncalibrated); `/v1/ask` latency is dominated by Ollama (see README load test): fewer/cheaper model calls would
-help, more caching would not; `.github/workflows/regression.yml` never run on GitHub.
+**All phases 0-5 are done and pushed (`phase-1-vector-db` ... `phase-5-frontend`; hashes in the table).** There is no further planned work.
+Possible follow-ups (none started): calibrate SDK expert confidence (saturates ~0.998); cut `/v1/ask` latency by reducing model calls (see README load test: the
+Ollama expert loops are 91% of expert time, caching does not help); automated frontend tests; confirm `.github/workflows/regression.yml` on GitHub.
+Run it: backend `REDIS_URL=redis://localhost:6379/0 QDRANT_URL=http://localhost:6333 uvicorn adaptive_router.main:app --app-dir src --port 8000`
+(containers `atlas-redis`, `atlas-qdrant` are mine and still running; needs Ollama), frontend `cd frontend && npm run build && npx next start -p 3000`
+(do NOT rebuild while `next start` is running: it 500s). Tests: `pytest` (91). Regression gate: `python evaluation/run.py` then `python evaluation/check_regression.py`.
 
 Project in one paragraph: FastAPI + LangGraph backend (`src/adaptive_router/`), Next.js frontend
 (`frontend/`), SQLite FTS5 index (256 entries) over the installed `azure-identity` and
@@ -36,7 +29,7 @@ Project in one paragraph: FastAPI + LangGraph backend (`src/adaptive_router/`), 
 | 2 | Multi-agent orchestration (expert MoE layer) | done | `phase-2-orchestration` | 8ea600f |
 | 3 | Fine-tuning (gating LoRA + embedding tuning) | done | `phase-3-finetuning` | 2f075a3 |
 | 4 | Production ML (tracing, Redis cache, regression gate, load test) | done | `phase-4-production` | 374caa6 |
-| 5 | Frontend overhaul | not started | `phase-5-frontend` | — |
+| 5 | Frontend overhaul | done | `phase-5-frontend` | PENDING |
 
 Branches are **stacked** (phase N branches from phase N-1) so each phase's diff is reviewable on its own.
 Commit/push policy (from the user): after each phase run full tests + eval; commit + push to the phase
@@ -194,3 +187,11 @@ strategies. Full tables: README + `evaluation/results.json`.
 ### 2026-12-08 05:55 — Phase 4 — shipped
 - Committed 374caa6, pushed to origin/phase-4-production. Phase table updated.
 - NEXT: Phase 5 (see RESUME HERE).
+
+### 2026-12-08 07:10 — Phase 5 — frontend overhaul
+- Rebuilt `frontend/` from scratch (old single-page search deleted): `app/page.js` (state, abort/cancel, health chips, focus management), `app/components/{lib,Gate,ExpertCard,Latency,Results}.js`, `app/style.css`, `app/icon.svg`, `next.config.mjs` rewrites (`/api/ask|search|health|traces/:id`). No new dependencies. Surfaces: answer + inline citation anchors + overall confidence, gate method/scores/thresholds/cached, per-expert status/mode/confidence/latency/citations/steps (model vs tool ms), stage latency breakdown, tokens/cost from the trace, retrieval strategy + gate + model from /health, degraded/low-confidence/no-LLM labelling. Classic /v1/search kept as a second mode.
+- Verification: `npm run build` OK. Drove the production build in headless Chrome via playwright-core (installed in the session scratchpad, not in the repo) against the real backend+Redis+Qdrant+Ollama: small talk (0 experts, focus on heading), comparison (3 expert cards, 3 sources, 10 citation links, trace facts shown, anchor jump #g-1), keyboard-opened step log, Ctrl+Enter classic search (5 hits), 390px mobile + dark + reduced motion with no horizontal overflow, 0 console errors (after adding icon.svg, which fixed a favicon 404).
+- Bugs: (1) expert/gate cards stretched to the tallest sibling -> `align-items:start`. (2) I ran `npm run build` while `next start` was serving, which made the server 500 until restarted: rebuild only with the server stopped. (3) First screenshot looked like a missing Synthesis card; it was mid-entrance-animation (confirmed all 3 at opacity 1 afterwards).
+- Not done / honest limits: no automated frontend tests; no streaming so loading shows elapsed time only; checked in Chrome only; screen-reader behaviour was reasoned about (roles, live region, labels) and not tested with a real screen reader; colour contrast chosen to be AA but not measured with a tool.
+- Backend tests (91) unchanged and still pass; no model or eval code changed in this phase, so eval metrics are unaffected (regression gate on committed results: PASS). Committing/pushing `phase-5-frontend`.
+
