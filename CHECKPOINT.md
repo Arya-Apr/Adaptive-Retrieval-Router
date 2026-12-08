@@ -113,3 +113,7 @@ strategies. Full tables: README + `evaluation/results.json`.
 - Committed `38c4420` and pushed to `origin/phase-1-vector-db` (push auth works). Phase table updated.
 - STOPPED before Phase 2: it needs a user decision on which LLM powers the expert agents (none is configured in this repo).
 - NEXT: get that answer, then `git checkout -b phase-2-orchestration` from `phase-1-vector-db`.
+
+### 2026-12-08 00:50 — USER DECISIONS (durable)
+- Agent LLM for Phase 2 expert loops: **local Ollama** (user choice). Model default in .env.example is llama3.2:3b (weak at tool use: design loops with constrained/JSON output + a deterministic stub for tests).
+- Phase 3 compute: **local RTX 4060 Laptop 8 GB** approved (install a CUDA PyTorch build then; current .venv torch is CPU-only 2.15.0).
