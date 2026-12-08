@@ -29,8 +29,8 @@ export default function Pipeline({data, trace}) {
     model: Math.round(e.steps.filter((s) => s.kind === "llm").reduce((a, s) => a + s.ms, 0)), tools: Math.round(e.steps.filter((s) => s.kind === "tool").reduce((a, s) => a + s.ms, 0))}));
   return (
     <Paper variant="outlined" sx={{p: {xs: 2, md: 3}, borderRadius: 4}}>
-      <Stack direction="row" alignItems="center" spacing={1} sx={{rowGap: 1, flexWrap: "wrap", mb: 1}}>
-        <Timeline color="primary" /><Typography variant="h6" sx={{flex: 1}}>Where the time went</Typography>
+      <Stack direction="row"  spacing={1} sx={{alignItems: "center", rowGap: 1, flexWrap: "wrap", mb: 1}}>
+        <Timeline color="primary" /><Typography variant="h6" sx={{flex: "1 1 auto", whiteSpace: "nowrap"}}>Where the time went</Typography>
         <Chip label={`total ${ms(t.total)}`} variant="outlined" />
         {data.served_from_cache && <Chip color="secondary" label={`from cache · answered ${Math.round(data.cache_age_s)} s ago`} />}
       </Stack>

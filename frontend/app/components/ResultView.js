@@ -64,7 +64,7 @@ export function SearchResult({data, headingRef}) {
   return (
     <Box sx={{mt: 5, maxWidth: 900, mx: "auto"}}>
       <Reveal>
-        <Stack direction="row" spacing={1} alignItems="center" sx={{rowGap: 1, flexWrap: "wrap", mb: 2}}>
+        <Stack direction="row" spacing={1}  sx={{alignItems: "center", rowGap: 1, flexWrap: "wrap", mb: 2}}>
           <Typography variant="h5" component="h2" ref={headingRef} tabIndex={-1} sx={{outline: "none", mr: 1}}>{data.results.length} results</Typography>
           <Chip label={`route: ${data.decision.route}`} /><Chip variant="outlined" label={`retrieval confidence ${pct(data.retrieval_confidence)}%`} />
           {data.cache_hit && <Chip color="secondary" label="cached route" />}

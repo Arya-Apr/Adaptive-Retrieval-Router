@@ -14,7 +14,8 @@ export function makeTheme(mode) {
       text: {primary: dark ? "#e8ebf7" : "#12162b", secondary: dark ? "#a3abc7" : "#4b5275"},
       divider: dark ? "rgba(255,255,255,.09)" : "rgba(18,22,43,.1)",
     },
-    shape: {borderRadius: 16},
+    shape: {borderRadius: 4},
+    transitions: {easing: {easeInOut: "cubic-bezier(.45,0,.2,1)", easeOut: "cubic-bezier(.22,1,.36,1)", easeIn: "cubic-bezier(.4,0,1,1)", sharp: "cubic-bezier(.4,0,.6,1)"}},
     typography: {
       fontFamily: '"Inter","Segoe UI Variable","Segoe UI",system-ui,sans-serif',
       h1: {fontWeight: 800, letterSpacing: "-0.035em", lineHeight: 1.04},
@@ -24,12 +25,17 @@ export function makeTheme(mode) {
       button: {textTransform: "none", fontWeight: 650},
     },
     components: {
-      MuiCssBaseline: {styleOverrides: {html: {scrollBehavior: "smooth"}, body: {WebkitFontSmoothing: "antialiased"},
+      MuiCssBaseline: {styleOverrides: {html: {scrollBehavior: "smooth"}, body: {WebkitFontSmoothing: "antialiased", transition: "background-color .35s ease, color .35s ease"},
         "@media (prefers-reduced-motion: reduce)": {"*, *::before, *::after": {animationDuration: ".001ms !important", transitionDuration: ".001ms !important", scrollBehavior: "auto !important"}}}},
-      MuiPaper: {styleOverrides: {root: {backgroundImage: "none"}}},
-      MuiButton: {defaultProps: {disableElevation: true}},
+      MuiPaper: {styleOverrides: {root: {backgroundImage: "none", borderRadius: 16, transition: "background-color .35s ease, border-color .35s ease, box-shadow .4s ease, transform .5s cubic-bezier(.22,1,.36,1)"}}},
+      MuiAppBar: {styleOverrides: {root: {borderRadius: 0, transition: "background-color .35s ease, border-color .35s ease"}}},
+      MuiTab: {styleOverrides: {root: {transition: "color .25s ease, opacity .25s ease"}}},
+      MuiButton: {defaultProps: {disableElevation: true}, styleOverrides: {root: {borderRadius: 12}}},
+      MuiAlert: {styleOverrides: {root: {borderRadius: 14}}},
+      MuiDialog: {styleOverrides: {paper: {borderRadius: 20}}},
+      MuiAccordion: {styleOverrides: {root: {borderRadius: 14, "&:before": {display: "none"}}}},
+      MuiTooltip: {defaultProps: {arrow: true}, styleOverrides: {tooltip: {borderRadius: 8}}},
       MuiChip: {styleOverrides: {root: {fontWeight: 600}}},
-      MuiTooltip: {defaultProps: {arrow: true}},
     },
   });
 }

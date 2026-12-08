@@ -49,7 +49,7 @@ export default function Experts({experts, expanded, onExpand, onCite}) {
             <Accordion id={`expert-${e.expert}`} expanded={isOpen(e.expert)} onChange={(_, v) => { setLocal((l) => ({...l, [e.expert]: v})); if (!v && expanded === e.expert) onExpand?.(null); }}
               variant="outlined" disableGutters sx={{borderRadius: "16px !important", overflow: "hidden", borderLeft: `4px solid ${meta.color}`, "&:before": {display: "none"}}}>
               <AccordionSummary expandIcon={<ExpandMore />}>
-                <Stack direction="row" spacing={1.5} alignItems="center" sx={{rowGap: 0.5, flexWrap: "wrap", width: "100%", pr: 1}}>
+                <Stack direction="row" spacing={1.5}  sx={{alignItems: "center", rowGap: 0.5, flexWrap: "wrap", width: "100%", pr: 1}}>
                   <Typography sx={{fontWeight: 750, minWidth: 140}}>{meta.label}</Typography>
                   <Chip size="small" color={stColor} label={st} />
                   {e.mode === "deterministic" && <Chip size="small" variant="outlined" label="no-LLM mode" />}

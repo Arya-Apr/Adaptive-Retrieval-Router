@@ -36,10 +36,10 @@ export default function AnswerCard({data, onCite, onAsk, headingRef}) {
   return (
     <Paper variant="outlined" sx={{p: {xs: 2.5, md: 4}, minWidth: 0, borderRadius: 5, borderColor: "primary.main", position: "relative", overflow: "hidden"}}>
       <Box aria-hidden="true" sx={{position: "absolute", inset: 0, background: (t) => `radial-gradient(600px 220px at 0% 0%, ${t.palette.primary.main}22, transparent)`, pointerEvents: "none"}} />
-      <Stack direction={{xs: "column", sm: "row"}} spacing={3} sx={{position: "relative"}} alignItems={{sm: "flex-start"}}>
+      <Stack direction={{xs: "column", sm: "row"}} spacing={3} sx={{alignItems: {sm: "flex-start"}, position: "relative"}} >
         {!quiet && <Gauge value={data.confidence} />}
         <Box sx={{flex: 1, minWidth: 0}}>
-          <Stack direction="row" spacing={1} alignItems="center" sx={{rowGap: 1, flexWrap: "wrap", mb: 1.5}}>
+          <Stack direction="row" spacing={1}  sx={{alignItems: "center", rowGap: 1, flexWrap: "wrap", mb: 1.5}}>
             <Typography variant="h5" component="h2" ref={headingRef} tabIndex={-1} sx={{outline: "none", mr: 1}}>Answer</Typography>
             {data.served_from_cache && <Chip size="small" color="secondary" icon={<Bolt />} label={`instant · cached ${Math.round(data.cache_age_s)} s ago`} />}
             {data.degraded && <Chip size="small" color="warning" label="degraded" />}
@@ -48,7 +48,7 @@ export default function AnswerCard({data, onCite, onAsk, headingRef}) {
           <Typography sx={{whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: "1.08rem", lineHeight: 1.75}}><Cited text={data.answer} citations={data.citations} onCite={onCite} /></Typography>
           {b.key === "low" && !quiet && <Alert severity="warning" sx={{mt: 2}}>Treat this with caution: the evidence behind it was thin or contradictory.</Alert>}
           {data.warnings?.map((w) => <Alert key={w} severity="info" sx={{mt: 1.5}}>{w}</Alert>)}
-          <Stack direction="row" spacing={0.5} alignItems="center" sx={{mt: 2.5}}>
+          <Stack direction="row" spacing={0.5}  sx={{alignItems: "center", mt: 2.5}}>
             <Tooltip title="Copy answer with sources"><IconButton onClick={copy} aria-label="Copy answer"><ContentCopy /></IconButton></Tooltip>
             <Tooltip title="Download the full response as JSON"><IconButton onClick={exportJson} aria-label="Export JSON"><Download /></IconButton></Tooltip>
             <Box sx={{flex: 1}} />

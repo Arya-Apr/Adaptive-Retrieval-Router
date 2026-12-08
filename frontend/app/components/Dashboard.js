@@ -41,6 +41,9 @@ export default function Dashboard() {
   }, []);
   useEffect(() => { load(); }, [load]);
   useEffect(() => { if (!auto) return; const t = setInterval(load, 5000); return () => clearInterval(t); }, [auto, load]);
+  // Charts animate in once; the 5 s refresh must update them in place, not replay the entrance every time.
+  const [anim, setAnim] = useState(true);
+  useEffect(() => { if (!m) return undefined; const id = setTimeout(() => setAnim(false), 1500); return () => clearTimeout(id); }, [!!m]); // eslint-disable-line react-hooks/exhaustive-deps
   const t = m?.traces, caches = m?.cache || {};
   const lat = t?.latency_ms ? Object.entries(t.latency_ms).map(([k, v]) => ({stage: k, p50: v.p50, p95: v.p95})) : [];
   const gateData = t?.gate_methods ? Object.entries(t.gate_methods).map(([name, value]) => ({name, value})) : [];
@@ -48,7 +51,7 @@ export default function Dashboard() {
   const cacheData = Object.entries(caches).map(([layer, c]) => ({layer, "hit rate": Math.round((c.hit_rate || 0) * 100), hits: c.hit || 0, misses: c.miss || 0}));
   return (
     <Box sx={{py: 4}}>
-      <Stack direction="row" alignItems="center" spacing={2} sx={{rowGap: 1, flexWrap: "wrap", mb: 3}}>
+      <Stack direction="row"  spacing={2} sx={{alignItems: "center", rowGap: 1, flexWrap: "wrap", mb: 3}}>
         <Typography variant="h3" sx={{flex: 1, fontSize: {xs: "2rem", md: "2.6rem"}}}>Live dashboard</Typography>
         <FormControlLabel control={<Switch checked={auto} onChange={(e) => setAuto(e.target.checked)} />} label="Auto-refresh (5 s)" />
         <Button variant="outlined" onClick={load}>Refresh</Button>
@@ -67,15 +70,15 @@ export default function Dashboard() {
         <Box sx={{display: "grid", gap: 3, gridTemplateColumns: {xs: "1fr", md: "1fr 1fr"}}}>
           <Reveal><Paper variant="outlined" sx={{p: 3, borderRadius: 4, height: 340}}><Typography variant="h6">Stage latency (p50 vs p95)</Typography>
             <ResponsiveContainer width="100%" height="88%"><BarChart data={lat}><CartesianGrid vertical={false} strokeOpacity={0.15} /><XAxis dataKey="stage" tick={{fill: "currentColor"}} /><YAxis tickFormatter={ms} tick={{fill: "currentColor", fontSize: 12}} width={56} />
-              <RTooltip formatter={(v) => ms(v)} contentStyle={{borderRadius: 10}} /><Legend /><Bar dataKey="p50" fill="#6f7cff" radius={[6, 6, 0, 0]} /><Bar dataKey="p95" fill="#ffb454" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></Paper></Reveal>
+              <RTooltip formatter={(v) => ms(v)} contentStyle={{borderRadius: 10}} /><Legend /><Bar isAnimationActive={anim} animationDuration={800} animationEasing="ease-out" dataKey="p50" fill="#6f7cff" radius={[6, 6, 0, 0]} /><Bar isAnimationActive={anim} animationDuration={800} animationEasing="ease-out" dataKey="p95" fill="#ffb454" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></Paper></Reveal>
           <Reveal delay={0.1}><Paper variant="outlined" sx={{p: 3, borderRadius: 4, height: 340}}><Typography variant="h6">Expert activations</Typography>
             <ResponsiveContainer width="100%" height="88%"><BarChart data={actData} layout="vertical"><CartesianGrid horizontal={false} strokeOpacity={0.15} /><XAxis type="number" allowDecimals={false} tick={{fill: "currentColor"}} /><YAxis type="category" dataKey="name" width={80} tick={{fill: "currentColor"}} />
-              <RTooltip contentStyle={{borderRadius: 10}} /><Bar dataKey="value" radius={[0, 6, 6, 0]}>{actData.map((d, i) => <Cell key={i} fill={d.fill || PALETTE[i % 5]} />)}</Bar></BarChart></ResponsiveContainer></Paper></Reveal>
+              <RTooltip contentStyle={{borderRadius: 10}} /><Bar isAnimationActive={anim} animationDuration={800} animationEasing="ease-out" dataKey="value" radius={[0, 6, 6, 0]}>{actData.map((d, i) => <Cell key={i} fill={d.fill || PALETTE[i % 5]} />)}</Bar></BarChart></ResponsiveContainer></Paper></Reveal>
           <Reveal><Paper variant="outlined" sx={{p: 3, borderRadius: 4, height: 340}}><Typography variant="h6">Cache hit rate by layer (%)</Typography>
             <ResponsiveContainer width="100%" height="88%"><BarChart data={cacheData}><CartesianGrid vertical={false} strokeOpacity={0.15} /><XAxis dataKey="layer" tick={{fill: "currentColor"}} /><YAxis domain={[0, 100]} tick={{fill: "currentColor"}} width={36} />
-              <RTooltip contentStyle={{borderRadius: 10}} /><Bar dataKey="hit rate" fill="#2dd4a8" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></Paper></Reveal>
+              <RTooltip contentStyle={{borderRadius: 10}} /><Bar isAnimationActive={anim} animationDuration={800} animationEasing="ease-out" dataKey="hit rate" fill="#2dd4a8" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></Paper></Reveal>
           <Reveal delay={0.1}><Paper variant="outlined" sx={{p: 3, borderRadius: 4, height: 340}}><Typography variant="h6">Which gate decided</Typography>
-            <ResponsiveContainer width="100%" height="88%"><PieChart><Pie data={gateData} dataKey="value" nameKey="name" innerRadius="55%" outerRadius="80%" paddingAngle={3}>{gateData.map((_, i) => <Cell key={i} fill={PALETTE[i % 5]} />)}</Pie><RTooltip contentStyle={{borderRadius: 10}} /><Legend /></PieChart></ResponsiveContainer></Paper></Reveal>
+            <ResponsiveContainer width="100%" height="88%"><PieChart><Pie isAnimationActive={anim} animationDuration={800} data={gateData} dataKey="value" nameKey="name" innerRadius="55%" outerRadius="80%" paddingAngle={3}>{gateData.map((_, i) => <Cell key={i} fill={PALETTE[i % 5]} />)}</Pie><RTooltip contentStyle={{borderRadius: 10}} /><Legend /></PieChart></ResponsiveContainer></Paper></Reveal>
         </Box>
       </>}
       <Reveal><Typography variant="h5" sx={{mt: 5, mb: 1.5}}>Recent requests</Typography>

@@ -25,7 +25,7 @@ export default function Sources({citations, highlight}) {
   if (!citations.length) return <Typography color="text.secondary">This answer has no sources.</Typography>;
   return (
     <Box>
-      <Stack direction="row" spacing={1} alignItems="center" sx={{rowGap: 1, flexWrap: "wrap", mb: 2}}>
+      <Stack direction="row" spacing={1}  sx={{alignItems: "center", rowGap: 1, flexWrap: "wrap", mb: 2}}>
         {groups.map((g) => <Chip key={g} clickable color={filter === g ? "primary" : "default"} variant={filter === g ? "filled" : "outlined"} onClick={() => setFilter(g)}
           label={g === "all" ? `All (${citations.length})` : `${SOURCES[g] || g} (${citations.filter((c) => c.source === g).length})`} />)}
         <Box sx={{flex: 1}} />
@@ -36,7 +36,7 @@ export default function Sources({citations, highlight}) {
           {shown.map((c) => { const href = safeUrl(c.url), lit = highlight === c.id; return (
             <Paper key={c.id} id={`src-${c.id}`} component={motion.div} layout initial={{opacity: 0, y: 12}} animate={{opacity: 1, y: 0}} exit={{opacity: 0}} variant="outlined"
               sx={{p: 2, borderRadius: 3, borderColor: lit ? "primary.main" : "divider", boxShadow: lit ? (t) => `0 0 0 3px ${t.palette.primary.main}44` : "none", transition: "box-shadow .3s,border-color .3s"}}>
-              <Stack direction="row" spacing={1.5} alignItems="flex-start">
+              <Stack direction="row" spacing={1.5} sx={{alignItems: "flex-start"}}>
                 <Box sx={{width: 28, height: 28, borderRadius: 1.5, display: "grid", placeItems: "center", fontWeight: 800, fontSize: 13, bgcolor: "action.selected", color: "primary.main", flexShrink: 0}}>{c.id}</Box>
                 <Box sx={{flex: 1, minWidth: 0}}>
                   <Typography sx={{fontWeight: 700, overflowWrap: "anywhere"}}>{href ? <Link href={href} target="_blank" rel="noreferrer" underline="hover">{c.title} <OpenInNew sx={{fontSize: 14, verticalAlign: -2}} /></Link> : c.title}</Typography>

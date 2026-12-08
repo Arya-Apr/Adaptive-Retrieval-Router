@@ -17,7 +17,7 @@ export default function Understanding({u, adjusted, query}) {
   const [label, blurb] = INTENTS[u.intent] || [u.intent, ""];
   return (
     <Paper variant="outlined" sx={{p: {xs: 2, md: 3}, borderRadius: 4}}>
-      <Stack direction="row" alignItems="center" spacing={1} sx={{mb: 1}}><AutoFix color="primary" /><Typography variant="h6">How your question was understood</Typography></Stack>
+      <Stack direction="row"  spacing={1} sx={{alignItems: "center", mb: 1}}><AutoFix color="primary" /><Typography variant="h6">How your question was understood</Typography></Stack>
       <Typography variant="body2" color="text.secondary" sx={{mb: 1.5}}>A deterministic language step runs before routing: no model call, microseconds.</Typography>
       <Row k="Intent"><Chip color="primary" label={label} /> <Typography variant="body2" component="span" color="text.secondary" sx={{ml: 1}}>{blurb} · {Math.round((u.confidence || 0) * 100)}% signal agreement</Typography></Row>
       <Row k="Topics">{u.topics?.length ? <Stack direction="row" spacing={0.8} sx={{rowGap: 0.8, flexWrap: "wrap"}}>{u.topics.map((t) => <Chip key={t} variant="outlined" color="secondary" label={t} />)}</Stack> : <Typography color="text.secondary">No Azure service recognised</Typography>}</Row>
