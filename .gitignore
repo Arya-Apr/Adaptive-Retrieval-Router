@@ -8,3 +8,7 @@ __pycache__/
 node_modules/
 .next/
 models/
+
+# Local working notes: never published
+CHECKPOINT.md
+BUGS_AND_FIXES.md
