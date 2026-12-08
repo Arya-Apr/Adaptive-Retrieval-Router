@@ -33,7 +33,7 @@ Project in one paragraph: FastAPI + LangGraph backend (`src/adaptive_router/`), 
 |---|---|---|---|---|
 | 0 | Checkpoint file | done | `phase-1-vector-db` (same commit) | see Phase 1 |
 | 1 | Vector DB + hybrid retrieval + reranking | done | `phase-1-vector-db` | 38c4420 |
-| 2 | Multi-agent orchestration (expert MoE layer) | done | `phase-2-orchestration` | PENDING_HASH |
+| 2 | Multi-agent orchestration (expert MoE layer) | done | `phase-2-orchestration` | 8ea600f |
 | 3 | Fine-tuning (gating LoRA + embedding tuning) | not started | `phase-3-finetuning` | — |
 | 4 | Production ML (tracing, Redis cache, regression gate, load test) | not started | `phase-4-production` | — |
 | 5 | Frontend overhaul | not started | `phase-5-frontend` | — |
@@ -146,3 +146,7 @@ strategies. Full tables: README + `evaluation/results.json`.
   Mean experts selected 1.14, executed 1.31 (of 3).
 - Regression gate: routing and retrieval unchanged; new metric beats old router on frozen and macro, loses on SDK-heavy test exact (flagged in README). PASS -> committing/pushing `phase-2-orchestration`.
 - NEXT: record the commit hash in the table, then start Phase 3 (see RESUME HERE).
+
+### 2026-12-08 02:35 — Phase 2 — shipped
+- Committed 8ea600f, pushed to origin/phase-2-orchestration. Phase table updated.
+- NEXT: Phase 3 (see RESUME HERE). No open user questions: LLM=Ollama and compute=RTX 4060 are both decided.
