@@ -1,5 +1,19 @@
 # Adaptive Retrieval Router
 
+[![ci](https://github.com/Arya-Apr/Adaptive-Retrieval-Router/actions/workflows/ci.yml/badge.svg)](https://github.com/Arya-Apr/Adaptive-Retrieval-Router/actions/workflows/ci.yml)
+
+![Atlas answering three questions: a cited how-to answer, a two-cloud comparison, and a refusal for a service that does not exist](docs/demo.gif)
+
+*An automated walkthrough (`scripts/make_demo.py`): the responses are real, the typing is scripted, and the seconds spent waiting for the model are cut.*
+
+**Try it with one command** (needs Docker; about 3 GB of images, a few minutes the first time):
+
+```
+docker compose up --build        # then open http://localhost:3000
+```
+
+It starts the API, the web app, Redis and Qdrant. The written answers come from a local [Ollama](https://ollama.com) model on your machine (`ollama pull qwen3`, found at `host.docker.internal:11434`; change it with `OLLAMA_BASE_URL`). **Without Ollama it still starts and works in a labelled degraded mode:** retrieval and sources, no written answer. Ports are `WEB_PORT` / `API_PORT` (3000 / 8000). CI runs this exact path with no model (`scripts/smoke_compose.sh`). Not hosted anywhere yet: `docs/DEPLOY.md` explains the options and why the model is the expensive part.
+
 Atlas answers cloud questions about **Azure, AWS and Google Cloud** from each provider's own current documentation, and for Azure also from the Python SDK installed on this machine. A Next.js interface and a FastAPI/LangGraph backend decide where to look: a smart router picks the cloud(s), a gate picks the experts, and every answer cites what was actually read.
 
 | Decision | What the router does | Example query |
@@ -206,6 +220,8 @@ Macro-accuracy averages the five classes, because the set is 47% SDK queries. Th
 
 Reproduce with `python training/train_gate.py grid` then `final`, and `python training/train_embedder.py search` then `final`. Training uses the local GPU (RTX 4060, 8 GB; the whole gate grid takes under 3 minutes). Weights are written to `models/` (git-ignored); per-seed and per-variant results are committed in `training/results/`. The API picks the fine-tuned gate automatically when `models/gate-lora` exists (`GATE_BACKEND=auto`), and otherwise keeps using the prompted gate.
 
+**Use the fine-tuned gate without retraining.** `python scripts/package_adapter.py` builds the release files (the three adapter files, a model card generated from the committed results, checksums, a zip) into `release/`; publishing needs your Hugging Face or GitHub account, and the script prints the exact commands. Anyone can then install it with `python -m adaptive_router.fetch_adapter --repo <user>/atlas-gate-lora` (or `--url <release asset> --sha256 <hash>`, which refuses a download without a matching checksum). **The adapter is not published yet**, so that command has nothing to download until it is. The base model, `Qwen/Qwen3-0.6B`, downloads from Hugging Face the first time the gate runs.
+
 **Gate.** `Qwen/Qwen3-0.6B` with a LoRA adapter (r=16, all linear layers) and a 3-way sigmoid head, trained on the 120 `train` queries to predict which experts to activate. Because the head is trained with binary cross-entropy, its outputs are real activation probabilities, so the 0.3 and 0.5 thresholds apply to them directly. The learning rate, rank and epoch count were chosen on `val` (3 seeds per configuration), the seed was chosen on `val`, and `test` and the frozen 28 were each evaluated once, for every seed.
 
 | Gate | Test 39: exact | Frozen 28: exact | Latency per query |
@@ -256,6 +272,34 @@ Both retrieval baselines use the same tokenizer. The title-only baseline searche
 - **Two-source comparison.** “Compare DefaultAzureCredential with the newest authentication guidance” went to `MCP`. The freshness cue triggered live search, but the class name alone did not trigger the SDK lookup needed for `HYBRID`.
 - **Method ranking (partly fixed).** “Download a blob into a stream” routed correctly, but BM25 missed `BlobClient.download_blob` in the top ten. Dense retrieval ranks it 5th, hybrid 9th, and hybrid with reranking 2nd.
 - **Vocabulary the model has not learned.** Still missed by every strategy in the top 5: “Exchange an incoming user token…” (`OnBehalfOfCredential`), “Stop a blob from being changed or deleted for a retention period” (`BlobClient.set_immutability_policy`), and “How can I see a blob's size and last modified time without downloading it?” (`BlobClient.get_blob_properties`). The reranker also pushed `ObjectReplicationPolicy` from first place to seventh on “Rules that replicate a blob to another account”.
+
+### Independent end-to-end evaluation, and whether answers are supported by their sources
+
+The gate's gain above is on same-style data, and the 108-query set was AI-written. `evaluation/independent/` is the start of a better test: 40 fresh questions asked of the running system (Azure, AWS and Google Cloud, plus comparisons, troubleshooting and three questions about services that do not exist), scoring the whole answer, not retrieval alone. See `evaluation/independent/README.md` for the rules and how to add your own.
+
+**All 40 questions were written by the AI assistant that helped build Atlas, before the first run, and not changed after seeing results.** That makes them fresh, not independent. The report has a separate `author: human` row that is empty until a person adds questions, and that row is the number worth quoting.
+
+Results of the first full run (`evaluation/independent/last_run.json`; 95% Wilson intervals, which are wide at n=40):
+
+| Measure | Result |
+|---|---|
+| Router consulted the right clouds | 36/36 (90% to 100%) |
+| A cited source from the expected place | 34/36 = 94% (82% to 98%) |
+| Answer contains the expected facts | 29/37 = 78% (63% to 89%) |
+| Unanswerable question: said so, invented nothing | 2/3 (21% to 94%) |
+| Wrongly refused a question it could have answered | 1/37 |
+| Cited sentences supported by the page they cite | 40/51 = 78% (65% to 88%) |
+| Answers with no unsupported cited sentence | 27/37 = 73% (57% to 85%) |
+| Latency, uncached | p50 8.5 s, p95 16.4 s (qwen3 on a laptop GPU) |
+
+**The "supported by source" check** (`src/adaptive_router/groundedness.py`) is deterministic: a sentence with a `[n]` marker passes when every backticked code name, every number and at least 55% of its content words appear in page `[n]`'s text. It catches invented method names, invented numbers and off-topic sentences. It cannot read meaning (a sentence that reverses the page's meaning with the same words passes, and a fair paraphrase can fail; a test pins that limit), so "supported" means "has a source behind it", not "is true". It also counts 75 factual sentences that carry no citation at all, which it cannot check.
+
+**What the run found, read by hand, not rounded away:**
+
+- Real wrong answers: Azure Functions' consumption-plan timeout *can* be raised (the answer said it cannot); Pub/Sub's message limit is 10 MB (the answer said about 1 MB); a BigQuery question was answered without mentioning partitioning; an auto-delete question missed lifecycle management. The support check flagged two of those four, and was silent on the others because the cited page did contain the words used.
+- Retrieval misses: "Does Firestore support transactions?" and "How do I connect to Cloud SQL from Cloud Run?" cited unrelated pages, and the first one honestly said the page did not answer it.
+- One invented-service question (`no-03`, "the AWS Lambda feature that delivers events to the past") was answered as if it were real, using ordinary SQS permission text. The refusal check initially missed one correct refusal ("the page does not mention ...") and I widened its wording after reading the answer, so the 2/3 is slightly generous to the system; the miss in `no-03` is a real failure.
+- Routing was right on every question that has an expected cloud. That is the part of the system that held up.
 
 ### Reproduce the evaluation
 
