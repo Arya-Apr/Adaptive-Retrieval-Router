@@ -31,9 +31,10 @@ def build_trace(resp: AskResponse, query: str | None = None) -> dict:
                             llm_calls=e.usage.llm_calls, prompt_tokens=e.usage.prompt_tokens, completion_tokens=e.usage.completion_tokens,
                             llm_ms=_ms(e.steps, "llm"), tool_ms=_ms(e.steps, "tool"),
                             tools=[s.name for s in e.steps if s.kind == "tool"], citations=len(e.citations)))
-    usage = [resp.gate.usage] + [e.usage for e in resp.experts]
+    # A cache hit replays the original answer, including its recorded usage, but made no model calls itself: do not count them twice.
+    usage = [] if resp.served_from_cache else [resp.gate.usage] + [e.usage for e in resp.experts]
     prompt, completion = sum(u.prompt_tokens for u in usage), sum(u.completion_tokens for u in usage)
-    llm_ms = round(sum(e["llm_ms"] for e in experts) + (resp.gate.latency_ms if resp.gate.method == "llm" else 0), 1)
+    llm_ms = 0.0 if resp.served_from_cache else round(sum(e["llm_ms"] for e in experts) + (resp.gate.latency_ms if resp.gate.method == "llm" else 0), 1)
     trace = dict(
         request_id=resp.request_id, ts=datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
         query_sha=hashlib.sha256(resp.query.encode()).hexdigest()[:16], query_chars=len(resp.query),

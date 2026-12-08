@@ -269,3 +269,13 @@ async def test_learn_search_and_pages_are_cached_and_failures_are_not(monkeypatc
     assert calls["search"] == 3  # the failure was retried, not remembered
     with pytest.raises(ValueError):
         await learn.fetch("http://evil.example/x")  # the https://learn.microsoft.com restriction still applies
+
+
+async def test_a_cache_hit_adds_no_tokens_or_model_time_to_the_trace(retriever):
+    from adaptive_router.tracing import build_trace
+    o = orch(retriever, answering_llm())
+    first = await o.ask("take a snapshot of a blob", "u")
+    hit = await o.ask("take a snapshot of a blob", "u")
+    t1, t2 = build_trace(first), build_trace(hit)
+    assert t1["llm_calls"] >= 1 and t1["prompt_tokens"] > 0
+    assert hit.served_from_cache and t2["llm_calls"] == 0 and t2["prompt_tokens"] == 0 and t2["llm_seconds"] == 0 and t2["cost_usd"] == 0
