@@ -400,6 +400,14 @@ def test_a_comparison_asks_each_cloud_about_its_own_product():
     assert scope_query("versioning", "aws", [], False, False) == "versioning"  # one cloud: untouched
 
 
+def test_a_three_way_comparison_leaks_no_other_cloud_into_a_search():
+    from adaptive_router.providers import scope_query
+    u = understand("Compare Amazon S3 with Azure Blob Storage and Google Cloud Storage for storing files")
+    ask = {pid: scope_query(u.search_query, pid, u.topics, u.cross_cloud, True) for pid in ("azure", "aws", "gcp")}
+    assert ask == {"azure": "Azure Blob Storage storing files", "aws": "Amazon S3 storing files", "gcp": "Cloud Storage storing files"}
+    assert not any("google" in q.lower() for pid, q in ask.items() if pid != "gcp")
+
+
 def test_an_equivalent_question_keeps_the_other_clouds_term_and_adds_the_cloud_name():
     from adaptive_router.providers import scope_query
     u = understand("What is the AWS equivalent of Azure Key Vault?")

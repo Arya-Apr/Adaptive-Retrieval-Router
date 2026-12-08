@@ -35,12 +35,12 @@ class Evidence:
     def __init__(self, expert: str):
         self.expert, self.items = expert, []
 
-    def add(self, title: str, url: str, source: str, snippet: str, score: float | None = None) -> int:
+    def add(self, title: str, url: str, source: str, snippet: str, score: float | None = None, rank: int | None = None) -> int:
         for c in self.items:
             if c.url == url:
                 return c.id
         self.items.append(Citation(id=len(self.items) + 1, title=title, url=url, source=source, expert=self.expert,
-                                   snippet=snippet, score=score))
+                                   snippet=snippet, score=score, rank=rank))
         return len(self.items)
 
     def cited(self, text: str) -> list[Citation]:
@@ -251,8 +251,8 @@ class LiveDocsExpert(Expert):
             for s, o in zip(sources, outcomes):
                 if isinstance(o, BaseException):
                     continue
-                for h in rank_learn_results(o, intent)[:per_cloud]:  # learning questions: official overviews before forum threads
-                    n = ev.add(h.title, h.url, s, h.snippet, None)
+                for position, h in enumerate(rank_learn_results(o, intent)[:per_cloud], start=1):  # learning questions: official overviews before forum threads
+                    n = ev.add(h.title, h.url, s, h.snippet, None, position)
                     tag = f"({short[s]}) " if len(clouds) > 1 else ""
                     lines.append(f"[{n}] {tag}{h.title}: {first_sentence(h.snippet, 220)}")
             return "\n".join(lines) or "no results"
@@ -368,7 +368,7 @@ class SynthesisExpert(Expert):
                 warnings.append(f"{'Installed SDK' if key == 'sdk' else 'Microsoft Learn'} evidence unavailable; comparison is one-sided")
             else:
                 for c in sides[key].citations:
-                    origin[ev.add(c.title, c.url, c.source, c.snippet, c.score)] = key
+                    origin[ev.add(c.title, c.url, c.source, c.snippet, c.score, c.rank)] = key
         if not ev.items:
             return ExpertOutput(expert=self.name, status="error", warnings=warnings + ["no evidence to compare"])
 
@@ -401,7 +401,7 @@ class SynthesisExpert(Expert):
 
             def remap(key: str) -> str:
                 # Upstream answers number their own evidence from 1; rewrite [n] to this expert's numbering.
-                local = {c.id: ev.add(c.title, c.url, c.source, c.snippet, c.score) for c in sides[key].citations}
+                local = {c.id: ev.add(c.title, c.url, c.source, c.snippet, c.score, c.rank) for c in sides[key].citations}
                 return " ".join(REF.sub(lambda m: f"[{local.get(int(m.group(1)), m.group(1))}]", sides[key].answer).split())
             text = ("Installed SDK: " + (remap("sdk") if "sdk" in sides else "not checked") + "\n\n"
                     + "Current docs: " + (remap("live") if "live" in sides else "not checked"))

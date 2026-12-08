@@ -14,6 +14,7 @@ class Citation(BaseModel):
     expert: str
     snippet: str = ""
     score: float | None = None  # relevance signal from the producer (sigmoid of cross-encoder logit for SDK hits)
+    rank: int | None = None  # documentation hits carry no score, only their position (1 = first) in that cloud's own search results
 
 
 class Step(BaseModel):

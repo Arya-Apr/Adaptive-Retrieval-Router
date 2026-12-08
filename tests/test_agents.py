@@ -106,6 +106,12 @@ async def test_live_expert_fetches_and_summarises_a_page():
     assert out.status == "ok" and [c.id for c in out.citations] == [2] and out.confidence >= 0.8
 
 
+async def test_live_citations_carry_their_search_position_and_no_invented_score():
+    llm = ScriptedLLM(call("search_learn", query="limits"), call("fetch_page", id=2), say("The limit is 5 PiB [2]; see also [1]."))
+    out = await LiveDocsExpert(llm, FakeLearn()).run("what is the limit?")
+    assert {c.id: (c.rank, c.score) for c in out.citations} == {1: (1, None), 2: (2, None)}  # position in the cloud's results, never a made-up relevance
+
+
 async def test_live_expert_reads_the_top_page_when_the_model_skips_fetching():
     learn = FakeLearn()
     llm = ScriptedLLM(call("search_learn", query="limits"), say("From a snippet [1]."), say("From the page: 5 PiB [1]."))

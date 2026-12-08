@@ -6,7 +6,7 @@ The smart router (router.py) decides what to do with that evidence."""
 import re
 from dataclasses import dataclass
 
-PROVIDERS_VERSION = "providers-1"  # part of the answer-cache identity: bump when detection rules change
+PROVIDERS_VERSION = "providers-2"  # part of the answer-cache identity: bump when detection rules or the per-cloud search text change
 
 _I = re.IGNORECASE
 
@@ -218,6 +218,9 @@ def scope_query(query: str, pid: str, topics: list[str], cross_cloud: bool, many
     for other in PROVIDERS.values():
         if other.id != pid:
             rest = other.names.sub(f" {_GAP} ", rest)
+    for any_cloud in PROVIDERS.values():  # a bare "Google" left over from "Google Cloud Storage" would otherwise reach every other cloud's search
+        if any_cloud.weak:
+            rest = any_cloud.weak.sub(f" {_GAP} ", rest)
     own_words = {w.lower() for name in own for w in name.split()}
     tokens = [_GAP if t.lower() in own_words else t for t in rest.split()]
     keep = []
