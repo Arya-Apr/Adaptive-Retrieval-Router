@@ -17,6 +17,8 @@ SELECT symbol, url, snippet(reference, 1, '', '', ' … ', 32), package, release
        bm25(reference, 6, 1, 0, 0, 0, 6) AS distance
 FROM reference WHERE reference MATCH ? ORDER BY distance, symbol LIMIT 10
 """
+# Same ranking as SEARCH with a caller-chosen limit. SEARCH stays untouched: evaluation/run.py reuses it.
+SEARCH_LIMIT = SEARCH.replace("LIMIT 10", "LIMIT ?")
 
 
 def entries():
@@ -55,12 +57,17 @@ class Catalog:
                 raise ValueError("Azure reference index failed citation uniqueness validation")
             return count
 
-    def lookup(self, query: str) -> list[SearchResult]:
+    def documents(self) -> list[tuple[str, str, str, str, str, str]]:
+        """Every indexed entry as (symbol, body, url, package, release, name_terms), in a stable order."""
+        with closing(sqlite3.connect(self.path)) as db:
+            return db.execute("SELECT symbol, body, url, package, release, name_terms FROM reference ORDER BY url").fetchall()
+
+    def lookup(self, query: str, limit: int = 10) -> list[SearchResult]:
         words = [w for w in dict.fromkeys(re.findall(r"[a-z0-9]+", query.lower())) if w not in STOP][:40]
         if not words:
             return []
         with closing(sqlite3.connect(self.path)) as db:
-            rows = db.execute(SEARCH, (" OR ".join(f'"{word}"' for word in words),)).fetchall()
+            rows = db.execute(SEARCH_LIMIT, (" OR ".join(f'"{word}"' for word in words), limit)).fetchall()
         return [SearchResult(document_id=url, title=name, url=url, source="azure-sdk",
                              snippet=snippet, score=1/rank, retrieval_method="bm25",
                              metadata={"package": package, "version": release, "bm25": -distance})

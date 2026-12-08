@@ -10,6 +10,287 @@
     "title_rank_hit_at_5": 7,
     "title_rank_mrr_at_10": 0.383
   },
+  "retrieval": {
+    "frozen_12": {
+      "title_only": {
+        "n": 12,
+        "recall_at_5": 0.583,
+        "hits_at_5": 7,
+        "mrr_at_10": 0.383
+      },
+      "bm25": {
+        "n": 12,
+        "recall_at_5": 0.75,
+        "hits_at_5": 9,
+        "mrr_at_10": 0.438
+      },
+      "dense": {
+        "n": 12,
+        "recall_at_5": 1.0,
+        "hits_at_5": 12,
+        "mrr_at_10": 0.669
+      },
+      "hybrid": {
+        "n": 12,
+        "recall_at_5": 0.833,
+        "hits_at_5": 10,
+        "mrr_at_10": 0.644
+      },
+      "hybrid_rerank": {
+        "n": 12,
+        "recall_at_5": 0.917,
+        "hits_at_5": 11,
+        "mrr_at_10": 0.66
+      }
+    },
+    "expanded_all": {
+      "title_only": {
+        "n": 108,
+        "recall_at_5": 0.602,
+        "hits_at_5": 65,
+        "mrr_at_10": 0.406
+      },
+      "bm25": {
+        "n": 108,
+        "recall_at_5": 0.815,
+        "hits_at_5": 88,
+        "mrr_at_10": 0.68
+      },
+      "dense": {
+        "n": 108,
+        "recall_at_5": 0.861,
+        "hits_at_5": 93,
+        "mrr_at_10": 0.712
+      },
+      "hybrid": {
+        "n": 108,
+        "recall_at_5": 0.907,
+        "hits_at_5": 98,
+        "mrr_at_10": 0.764
+      },
+      "hybrid_rerank": {
+        "n": 108,
+        "recall_at_5": 0.898,
+        "hits_at_5": 97,
+        "mrr_at_10": 0.802
+      }
+    },
+    "expanded_train": {
+      "title_only": {
+        "n": 65,
+        "recall_at_5": 0.646,
+        "hits_at_5": 42,
+        "mrr_at_10": 0.452
+      },
+      "bm25": {
+        "n": 65,
+        "recall_at_5": 0.738,
+        "hits_at_5": 48,
+        "mrr_at_10": 0.641
+      },
+      "dense": {
+        "n": 65,
+        "recall_at_5": 0.831,
+        "hits_at_5": 54,
+        "mrr_at_10": 0.675
+      },
+      "hybrid": {
+        "n": 65,
+        "recall_at_5": 0.862,
+        "hits_at_5": 56,
+        "mrr_at_10": 0.717
+      },
+      "hybrid_rerank": {
+        "n": 65,
+        "recall_at_5": 0.877,
+        "hits_at_5": 57,
+        "mrr_at_10": 0.757
+      }
+    },
+    "expanded_val": {
+      "title_only": {
+        "n": 22,
+        "recall_at_5": 0.455,
+        "hits_at_5": 10,
+        "mrr_at_10": 0.259
+      },
+      "bm25": {
+        "n": 22,
+        "recall_at_5": 0.909,
+        "hits_at_5": 20,
+        "mrr_at_10": 0.64
+      },
+      "dense": {
+        "n": 22,
+        "recall_at_5": 1.0,
+        "hits_at_5": 22,
+        "mrr_at_10": 0.789
+      },
+      "hybrid": {
+        "n": 22,
+        "recall_at_5": 1.0,
+        "hits_at_5": 22,
+        "mrr_at_10": 0.822
+      },
+      "hybrid_rerank": {
+        "n": 22,
+        "recall_at_5": 0.955,
+        "hits_at_5": 21,
+        "mrr_at_10": 0.898
+      }
+    },
+    "expanded_test": {
+      "title_only": {
+        "n": 21,
+        "recall_at_5": 0.619,
+        "hits_at_5": 13,
+        "mrr_at_10": 0.417
+      },
+      "bm25": {
+        "n": 21,
+        "recall_at_5": 0.952,
+        "hits_at_5": 20,
+        "mrr_at_10": 0.841
+      },
+      "dense": {
+        "n": 21,
+        "recall_at_5": 0.81,
+        "hits_at_5": 17,
+        "mrr_at_10": 0.743
+      },
+      "hybrid": {
+        "n": 21,
+        "recall_at_5": 0.952,
+        "hits_at_5": 20,
+        "mrr_at_10": 0.849
+      },
+      "hybrid_rerank": {
+        "n": 21,
+        "recall_at_5": 0.905,
+        "hits_at_5": 19,
+        "mrr_at_10": 0.844
+      }
+    },
+    "expanded_style_keyword": {
+      "title_only": {
+        "n": 15,
+        "recall_at_5": 0.933,
+        "hits_at_5": 14,
+        "mrr_at_10": 0.769
+      },
+      "bm25": {
+        "n": 15,
+        "recall_at_5": 1.0,
+        "hits_at_5": 15,
+        "mrr_at_10": 0.95
+      },
+      "dense": {
+        "n": 15,
+        "recall_at_5": 1.0,
+        "hits_at_5": 15,
+        "mrr_at_10": 0.9
+      },
+      "hybrid": {
+        "n": 15,
+        "recall_at_5": 1.0,
+        "hits_at_5": 15,
+        "mrr_at_10": 1.0
+      },
+      "hybrid_rerank": {
+        "n": 15,
+        "recall_at_5": 1.0,
+        "hits_at_5": 15,
+        "mrr_at_10": 0.922
+      }
+    },
+    "expanded_style_paraphrase": {
+      "title_only": {
+        "n": 84,
+        "recall_at_5": 0.548,
+        "hits_at_5": 46,
+        "mrr_at_10": 0.339
+      },
+      "bm25": {
+        "n": 84,
+        "recall_at_5": 0.81,
+        "hits_at_5": 68,
+        "mrr_at_10": 0.658
+      },
+      "dense": {
+        "n": 84,
+        "recall_at_5": 0.845,
+        "hits_at_5": 71,
+        "mrr_at_10": 0.696
+      },
+      "hybrid": {
+        "n": 84,
+        "recall_at_5": 0.917,
+        "hits_at_5": 77,
+        "mrr_at_10": 0.74
+      },
+      "hybrid_rerank": {
+        "n": 84,
+        "recall_at_5": 0.893,
+        "hits_at_5": 75,
+        "mrr_at_10": 0.807
+      }
+    },
+    "expanded_style_question": {
+      "title_only": {
+        "n": 9,
+        "recall_at_5": 0.556,
+        "hits_at_5": 5,
+        "mrr_at_10": 0.428
+      },
+      "bm25": {
+        "n": 9,
+        "recall_at_5": 0.556,
+        "hits_at_5": 5,
+        "mrr_at_10": 0.435
+      },
+      "dense": {
+        "n": 9,
+        "recall_at_5": 0.778,
+        "hits_at_5": 7,
+        "mrr_at_10": 0.541
+      },
+      "hybrid": {
+        "n": 9,
+        "recall_at_5": 0.667,
+        "hits_at_5": 6,
+        "mrr_at_10": 0.594
+      },
+      "hybrid_rerank": {
+        "n": 9,
+        "recall_at_5": 0.778,
+        "hits_at_5": 7,
+        "mrr_at_10": 0.565
+      }
+    }
+  },
+  "latency_ms": {
+    "bm25": {
+      "mean": 3.5,
+      "p95": 5.2
+    },
+    "dense": {
+      "mean": 18.6,
+      "p95": 22.7
+    },
+    "hybrid": {
+      "mean": 18.1,
+      "p95": 22.4
+    },
+    "hybrid_rerank": {
+      "mean": 576.6,
+      "p95": 603.9
+    }
+  },
+  "models": {
+    "embedding": "BAAI/bge-small-en-v1.5",
+    "reranker": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+    "pool": 20
+  },
   "cases": [
     {
       "query": "Authenticate using a managed identity",
@@ -17,7 +298,14 @@
       "predicted": "RAG",
       "target": "ManagedIdentityCredential",
       "full_rank": 2,
-      "title_rank": 4
+      "title_rank": 4,
+      "ranks": {
+        "title_only": 4,
+        "bm25": 2,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
     },
     {
       "query": "Download a blob into a stream",
@@ -25,7 +313,14 @@
       "predicted": "RAG",
       "target": "BlobClient.download_blob",
       "full_rank": null,
-      "title_rank": 10
+      "title_rank": 10,
+      "ranks": {
+        "title_only": 10,
+        "bm25": null,
+        "dense": 5,
+        "hybrid": 9,
+        "hybrid_rerank": 2
+      }
     },
     {
       "query": "Enumerate blobs in a container",
@@ -33,7 +328,14 @@
       "predicted": "RAG",
       "target": "ContainerClient.list_blobs",
       "full_rank": null,
-      "title_rank": 10
+      "title_rank": 10,
+      "ranks": {
+        "title_only": 10,
+        "bm25": null,
+        "dense": 2,
+        "hybrid": 9,
+        "hybrid_rerank": 4
+      }
     },
     {
       "query": "Upload bytes from a file",
@@ -41,7 +343,14 @@
       "predicted": "RAG",
       "target": "BlobClient.upload_blob",
       "full_rank": 4,
-      "title_rank": 8
+      "title_rank": 8,
+      "ranks": {
+        "title_only": 8,
+        "bm25": 4,
+        "dense": 3,
+        "hybrid": 4,
+        "hybrid_rerank": 6
+      }
     },
     {
       "query": "Restore a soft-deleted blob",
@@ -49,7 +358,14 @@
       "predicted": "RAG",
       "target": "BlobClient.undelete_blob",
       "full_rank": 2,
-      "title_rank": 8
+      "title_rank": 8,
+      "ranks": {
+        "title_only": 8,
+        "bm25": 2,
+        "dense": 2,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
     },
     {
       "query": "Issue a user delegation key",
@@ -57,7 +373,14 @@
       "predicted": "RAG",
       "target": "BlobServiceClient.get_user_delegation_key",
       "full_rank": 1,
-      "title_rank": 1
+      "title_rank": 1,
+      "ranks": {
+        "title_only": 1,
+        "bm25": 1,
+        "dense": 2,
+        "hybrid": 1,
+        "hybrid_rerank": 2
+      }
     },
     {
       "query": "Stage a block before committing it",
@@ -65,7 +388,14 @@
       "predicted": "RAG",
       "target": "BlobClient.stage_block",
       "full_rank": 1,
-      "title_rank": 1
+      "title_rank": 1,
+      "ranks": {
+        "title_only": 1,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
     },
     {
       "query": "Sign in using Azure CLI credentials",
@@ -73,7 +403,14 @@
       "predicted": "RAG",
       "target": "AzureCliCredential",
       "full_rank": 2,
-      "title_rank": 5
+      "title_rank": 5,
+      "ranks": {
+        "title_only": 5,
+        "bm25": 2,
+        "dense": 2,
+        "hybrid": 2,
+        "hybrid_rerank": 2
+      }
     },
     {
       "query": "Authenticate through an interactive browser",
@@ -81,7 +418,14 @@
       "predicted": "RAG",
       "target": "InteractiveBrowserCredential",
       "full_rank": 4,
-      "title_rank": 5
+      "title_rank": 5,
+      "ranks": {
+        "title_only": 5,
+        "bm25": 4,
+        "dense": 2,
+        "hybrid": 2,
+        "hybrid_rerank": 2
+      }
     },
     {
       "query": "Rotate the lease identifier",
@@ -89,7 +433,14 @@
       "predicted": "RAG",
       "target": "BlobLeaseClient.change",
       "full_rank": null,
-      "title_rank": 6
+      "title_rank": 6,
+      "ranks": {
+        "title_only": 6,
+        "bm25": null,
+        "dense": 1,
+        "hybrid": 4,
+        "hybrid_rerank": 1
+      }
     },
     {
       "query": "Read container metadata and properties",
@@ -97,7 +448,14 @@
       "predicted": "RAG",
       "target": "ContainerClient.get_container_properties",
       "full_rank": 4,
-      "title_rank": 3
+      "title_rank": 3,
+      "ranks": {
+        "title_only": 3,
+        "bm25": 4,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
     },
     {
       "query": "Copy data from a source URL",
@@ -105,7 +463,14 @@
       "predicted": "RAG",
       "target": "BlobClient.start_copy_from_url",
       "full_rank": 1,
-      "title_rank": 1
+      "title_rank": 1,
+      "ranks": {
+        "title_only": 1,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 2
+      }
     },
     {
       "query": "What is the latest Azure storage pricing?",
@@ -186,6 +551,1647 @@
       "query": "thank you",
       "expected": "NONE",
       "predicted": "NONE"
+    }
+  ],
+  "expanded_cases": [
+    {
+      "query": "Sign in a user by showing them a code to enter on another device",
+      "targets": [
+        "DeviceCodeCredential"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 5,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Authenticate as a service principal using a PEM certificate",
+      "targets": [
+        "CertificateCredential"
+      ],
+      "split": "val",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": null,
+        "bm25": 2,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Use an application secret to authenticate my service",
+      "targets": [
+        "ClientSecretCredential"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 9,
+        "bm25": 1,
+        "dense": 2,
+        "hybrid": 1,
+        "hybrid_rerank": 3
+      }
+    },
+    {
+      "query": "Try several credentials in order and use the first one that works",
+      "targets": [
+        "ChainedTokenCredential"
+      ],
+      "split": "test",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": null,
+        "bm25": 1,
+        "dense": 10,
+        "hybrid": 3,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Authenticate from inside an Azure DevOps pipeline run",
+      "targets": [
+        "AzurePipelinesCredential"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 5,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Reuse tokens cached by other Microsoft applications on this machine",
+      "targets": [
+        "SharedTokenCacheCredential"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 5,
+        "bm25": 3,
+        "dense": 5,
+        "hybrid": 2,
+        "hybrid_rerank": 2
+      }
+    },
+    {
+      "query": "Authenticate as whoever is signed in to my code editor",
+      "targets": [
+        "VisualStudioCodeCredential"
+      ],
+      "split": "val",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": null,
+        "bm25": 1,
+        "dense": 3,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Exchange an incoming user token for a token to call a downstream API",
+      "targets": [
+        "OnBehalfOfCredential"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": null,
+        "bm25": null,
+        "dense": null,
+        "hybrid": null,
+        "hybrid_rerank": null
+      }
+    },
+    {
+      "query": "Federated identity for pods running in Kubernetes",
+      "targets": [
+        "WorkloadIdentityCredential"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 8,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Pick up service principal settings from environment variables",
+      "targets": [
+        "EnvironmentCredential"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 5,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Sign in using the azd command line tool",
+      "targets": [
+        "AzureDeveloperCliCredential"
+      ],
+      "split": "test",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": null,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Authenticate with my Connect-AzAccount login",
+      "targets": [
+        "AzurePowerShellCredential"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": null,
+        "bm25": 1,
+        "dense": null,
+        "hybrid": 4,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Sign in with a username and password without multifactor",
+      "targets": [
+        "UsernamePasswordCredential"
+      ],
+      "split": "val",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 5,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Redeem an authorization code I already received from Entra ID",
+      "targets": [
+        "AuthorizationCodeCredential"
+      ],
+      "split": "test",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 4,
+        "bm25": 3,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Authenticate a service principal with a signed JWT from my own callback",
+      "targets": [
+        "ClientAssertionCredential"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": null,
+        "bm25": 4,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Persist the token cache to disk between runs",
+      "targets": [
+        "TokenCachePersistenceOptions"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 1,
+        "bm25": 2,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Save the signed-in account details as a string and restore them later",
+      "targets": [
+        "AuthenticationRecord.serialize",
+        "AuthenticationRecord"
+      ],
+      "split": "val",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": null,
+        "bm25": null,
+        "dense": 2,
+        "hybrid": 1,
+        "hybrid_rerank": null
+      }
+    },
+    {
+      "query": "Constants for sovereign cloud and government authority endpoints",
+      "targets": [
+        "AzureAuthorityHosts",
+        "KnownAuthorities"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 1,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Exception raised when interactive sign-in is required but prompting is disabled",
+      "targets": [
+        "AuthenticationRequiredError"
+      ],
+      "split": "test",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 4,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Error meaning a credential could not even try because required state is missing",
+      "targets": [
+        "CredentialUnavailableError"
+      ],
+      "split": "test",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 4,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Is the shared token cache supported on this operating system?",
+      "targets": [
+        "SharedTokenCacheCredential.supported"
+      ],
+      "split": "train",
+      "style": "question",
+      "ranks": {
+        "title_only": 1,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Force the user to complete an interactive sign-in challenge again",
+      "targets": [
+        "InteractiveBrowserCredential.authenticate",
+        "DeviceCodeCredential.authenticate",
+        "UsernamePasswordCredential.authenticate"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 4,
+        "bm25": 3,
+        "dense": 2,
+        "hybrid": 2,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Which credential handles most authentication scenarios without configuration?",
+      "targets": [
+        "DefaultAzureCredential"
+      ],
+      "split": "train",
+      "style": "question",
+      "ranks": {
+        "title_only": null,
+        "bm25": 6,
+        "dense": 3,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Take a read-only point-in-time copy of a blob",
+      "targets": [
+        "BlobClient.create_snapshot"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": null,
+        "bm25": 1,
+        "dense": 2,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Make an append blob read-only so nothing more can be added",
+      "targets": [
+        "BlobClient.seal_append_blob"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 2,
+        "bm25": 1,
+        "dense": 4,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Attach key value tags to a blob so I can search for it later",
+      "targets": [
+        "BlobClient.set_blob_tags"
+      ],
+      "split": "val",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 6,
+        "bm25": 5,
+        "dense": 1,
+        "hybrid": 2,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Run SQL-like expressions against the contents of a blob",
+      "targets": [
+        "BlobClient.query_blob"
+      ],
+      "split": "val",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": null,
+        "bm25": 5,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "How do I check whether a blob is there before reading it?",
+      "targets": [
+        "BlobClient.exists"
+      ],
+      "split": "train",
+      "style": "question",
+      "ranks": {
+        "title_only": null,
+        "bm25": null,
+        "dense": 5,
+        "hybrid": 10,
+        "hybrid_rerank": 3
+      }
+    },
+    {
+      "query": "Stop a copy operation that is still running",
+      "targets": [
+        "BlobClient.abort_copy"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 1,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Move a blob to the cool or archive access tier",
+      "targets": [
+        "BlobClient.set_standard_blob_tier",
+        "ContainerClient.set_standard_blob_tier_blobs"
+      ],
+      "split": "val",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 5,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Place a legal hold on a blob",
+      "targets": [
+        "BlobClient.set_legal_hold"
+      ],
+      "split": "val",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 1,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Stop a blob from being changed or deleted for a retention period",
+      "targets": [
+        "BlobClient.set_immutability_policy"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": null,
+        "bm25": null,
+        "dense": null,
+        "hybrid": null,
+        "hybrid_rerank": null
+      }
+    },
+    {
+      "query": "Change the size of a page blob",
+      "targets": [
+        "BlobClient.resize_blob"
+      ],
+      "split": "val",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": null,
+        "bm25": 1,
+        "dense": 2,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Add data to the end of an append blob",
+      "targets": [
+        "BlobClient.append_block"
+      ],
+      "split": "val",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 3,
+        "bm25": 2,
+        "dense": 2,
+        "hybrid": 2,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Assemble a block blob from block IDs I staged earlier",
+      "targets": [
+        "BlobClient.commit_block_list"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 10,
+        "bm25": null,
+        "dense": 10,
+        "hybrid": 8,
+        "hybrid_rerank": 3
+      }
+    },
+    {
+      "query": "Which blocks make up this block blob?",
+      "targets": [
+        "BlobClient.get_block_list"
+      ],
+      "split": "val",
+      "style": "question",
+      "ranks": {
+        "title_only": 2,
+        "bm25": 4,
+        "dense": 3,
+        "hybrid": 4,
+        "hybrid_rerank": 4
+      }
+    },
+    {
+      "query": "Remove a single blob from storage",
+      "targets": [
+        "BlobClient.delete_blob",
+        "ContainerClient.delete_blob"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": null,
+        "bm25": null,
+        "dense": 2,
+        "hybrid": 2,
+        "hybrid_rerank": 3
+      }
+    },
+    {
+      "query": "Delete many blobs in one batched request",
+      "targets": [
+        "ContainerClient.delete_blobs"
+      ],
+      "split": "val",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 9,
+        "bm25": 3,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Change the content type and cache control of a blob",
+      "targets": [
+        "BlobClient.set_http_headers"
+      ],
+      "split": "test",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": null,
+        "bm25": 2,
+        "dense": null,
+        "hybrid": 4,
+        "hybrid_rerank": 4
+      }
+    },
+    {
+      "query": "Attach custom name-value pairs to a blob",
+      "targets": [
+        "BlobClient.set_blob_metadata"
+      ],
+      "split": "test",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": null,
+        "bm25": 2,
+        "dense": null,
+        "hybrid": 4,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "How can I see a blob's size and last modified time without downloading it?",
+      "targets": [
+        "BlobClient.get_blob_properties"
+      ],
+      "split": "test",
+      "style": "question",
+      "ranks": {
+        "title_only": null,
+        "bm25": null,
+        "dense": null,
+        "hybrid": null,
+        "hybrid_rerank": null
+      }
+    },
+    {
+      "query": "Stage a block whose content is read from another URL",
+      "targets": [
+        "BlobClient.stage_block_from_url"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 1,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Create a block blob whose content is pulled from a source URL",
+      "targets": [
+        "BlobClient.upload_blob_from_url"
+      ],
+      "split": "test",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 3,
+        "bm25": 3,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Which page ranges changed since the previous snapshot",
+      "targets": [
+        "BlobClient.list_page_ranges",
+        "BlobClient.get_page_ranges"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 3,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Take an exclusive lock on a blob so others cannot modify it",
+      "targets": [
+        "BlobClient.acquire_lease",
+        "ContainerClient.acquire_lease",
+        "BlobLeaseClient.acquire"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": null,
+        "bm25": 6,
+        "dense": null,
+        "hybrid": null,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Forcibly end an active lease",
+      "targets": [
+        "BlobLeaseClient.break_lease"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 3,
+        "bm25": null,
+        "dense": 1,
+        "hybrid": 4,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Extend an existing lease so it does not expire",
+      "targets": [
+        "BlobLeaseClient.renew"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 10,
+        "bm25": 6,
+        "dense": 1,
+        "hybrid": 3,
+        "hybrid_rerank": 4
+      }
+    },
+    {
+      "query": "Give up a lease that I currently hold",
+      "targets": [
+        "BlobLeaseClient.release"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 8,
+        "bm25": null,
+        "dense": 6,
+        "hybrid": null,
+        "hybrid_rerank": 6
+      }
+    },
+    {
+      "query": "Make a new container in the storage account",
+      "targets": [
+        "BlobServiceClient.create_container",
+        "ContainerClient.create_container"
+      ],
+      "split": "val",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": null,
+        "bm25": 4,
+        "dense": 1,
+        "hybrid": 2,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Enumerate every container in the account",
+      "targets": [
+        "BlobServiceClient.list_containers"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": null,
+        "bm25": null,
+        "dense": 2,
+        "hybrid": 5,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Find blobs by tag across all containers",
+      "targets": [
+        "BlobServiceClient.find_blobs_by_tags"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 2,
+        "bm25": 1,
+        "dense": 2,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Bring back a container that was soft deleted",
+      "targets": [
+        "BlobServiceClient.undelete_container"
+      ],
+      "split": "val",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": null,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Configure analytics logging and metrics for the blob service",
+      "targets": [
+        "BlobServiceClient.set_service_properties"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": null,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Check geo-replication status of the secondary location",
+      "targets": [
+        "BlobServiceClient.get_service_stats"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": null,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Get a client scoped to one container from the account client",
+      "targets": [
+        "BlobServiceClient.get_container_client"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 8,
+        "bm25": null,
+        "dense": 9,
+        "hybrid": null,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Get a client for a particular blob, even if it does not exist yet",
+      "targets": [
+        "ContainerClient.get_blob_client",
+        "BlobServiceClient.get_blob_client"
+      ],
+      "split": "val",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 3,
+        "bm25": 7,
+        "dense": 1,
+        "hybrid": 3,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Can anonymous users read this container?",
+      "targets": [
+        "ContainerClient.get_container_access_policy"
+      ],
+      "split": "train",
+      "style": "question",
+      "ranks": {
+        "title_only": 4,
+        "bm25": null,
+        "dense": null,
+        "hybrid": null,
+        "hybrid_rerank": null
+      }
+    },
+    {
+      "query": "Define a stored access policy for shared access signatures on a container",
+      "targets": [
+        "ContainerClient.set_container_access_policy"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 2,
+        "bm25": 2,
+        "dense": 3,
+        "hybrid": 2,
+        "hybrid_rerank": 2
+      }
+    },
+    {
+      "query": "Attach metadata to a container",
+      "targets": [
+        "ContainerClient.set_container_metadata"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 1,
+        "bm25": 1,
+        "dense": 2,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "List only the names of blobs in a container",
+      "targets": [
+        "ContainerClient.list_blob_names"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 1,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Browse blobs like a folder hierarchy using a delimiter",
+      "targets": [
+        "ContainerClient.walk_blobs"
+      ],
+      "split": "val",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": null,
+        "bm25": 1,
+        "dense": 2,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Does this container exist?",
+      "targets": [
+        "ContainerClient.exists"
+      ],
+      "split": "train",
+      "style": "question",
+      "ranks": {
+        "title_only": 1,
+        "bm25": 2,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 2
+      }
+    },
+    {
+      "query": "Retry policy where the wait grows exponentially",
+      "targets": [
+        "ExponentialRetry"
+      ],
+      "split": "val",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 2,
+        "bm25": 2,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 2
+      }
+    },
+    {
+      "query": "Retry policy with a fixed pause between attempts",
+      "targets": [
+        "LinearRetry"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 4,
+        "bm25": 6,
+        "dense": 4,
+        "hybrid": 5,
+        "hybrid_rerank": 4
+      }
+    },
+    {
+      "query": "How long should I sleep before the next retry attempt?",
+      "targets": [
+        "ExponentialRetry.get_backoff_time",
+        "LinearRetry.get_backoff_time"
+      ],
+      "split": "train",
+      "style": "question",
+      "ranks": {
+        "title_only": 10,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Allow web pages from another domain to call the storage service",
+      "targets": [
+        "CorsRule"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": null,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Serve a static website directly from the storage account",
+      "targets": [
+        "StaticWebsite"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 2,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Encrypt blob data with a key that I supply on each request",
+      "targets": [
+        "CustomerProvidedEncryptionKey"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 1,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Default encryption scope applied to all writes in a container",
+      "targets": [
+        "ContainerEncryptionScope"
+      ],
+      "split": "test",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 1,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Permissions that can be granted in a container shared access signature",
+      "targets": [
+        "ContainerSasPermissions"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 3,
+        "bm25": 3,
+        "dense": 1,
+        "hybrid": 2,
+        "hybrid_rerank": 5
+      }
+    },
+    {
+      "query": "Permissions that can be granted in a shared access signature for one blob",
+      "targets": [
+        "BlobSasPermissions"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 1,
+        "bm25": null,
+        "dense": 1,
+        "hybrid": 5,
+        "hybrid_rerank": 10
+      }
+    },
+    {
+      "query": "Which resource types an account-level shared access signature can reach",
+      "targets": [
+        "ResourceTypes"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 1,
+        "bm25": 1,
+        "dense": 2,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Describe CSV delimiters for the input of a blob query",
+      "targets": [
+        "DelimitedTextDialect"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 2,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Describe line-delimited JSON for blob query output",
+      "targets": [
+        "DelimitedJsonDialect"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 1,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Iterate over a download one chunk at a time",
+      "targets": [
+        "StorageStreamDownloader.chunks"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 1,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Read the entire downloaded content into memory",
+      "targets": [
+        "StorageStreamDownloader.readall"
+      ],
+      "split": "test",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 7,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Write the downloaded content into an open file handle",
+      "targets": [
+        "StorageStreamDownloader.readinto",
+        "StorageStreamDownloader.download_to_stream"
+      ],
+      "split": "val",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 4,
+        "bm25": 1,
+        "dense": 5,
+        "hybrid": 2,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Rule describing how long deleted data is kept",
+      "targets": [
+        "RetentionPolicy"
+      ],
+      "split": "test",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": null,
+        "bm25": 1,
+        "dense": 2,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Performance tiers available for premium page blobs",
+      "targets": [
+        "PremiumPageBlobTier"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 1,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "How urgently an archived blob should be rehydrated",
+      "targets": [
+        "RehydratePriority"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 1,
+        "bm25": 3,
+        "dense": null,
+        "hybrid": 3,
+        "hybrid_rerank": null
+      }
+    },
+    {
+      "query": "Public read access level options for a container",
+      "targets": [
+        "PublicAccess"
+      ],
+      "split": "val",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 1,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Policy specifying start time, expiry time and permissions",
+      "targets": [
+        "AccessPolicy"
+      ],
+      "split": "test",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": null,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "How do I find out the SKU and account kind of my storage account?",
+      "targets": [
+        "BlobServiceClient.get_account_information",
+        "BlobClient.get_account_information",
+        "ContainerClient.get_account_information"
+      ],
+      "split": "test",
+      "style": "question",
+      "ranks": {
+        "title_only": 1,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Write a range of 512-byte pages to a page blob",
+      "targets": [
+        "BlobClient.upload_page"
+      ],
+      "split": "val",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": null,
+        "bm25": 5,
+        "dense": 1,
+        "hybrid": 2,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Update the sequence number of a page blob",
+      "targets": [
+        "BlobClient.set_sequence_number"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 2,
+        "bm25": 3,
+        "dense": 3,
+        "hybrid": 3,
+        "hybrid_rerank": 2
+      }
+    },
+    {
+      "query": "Status and progress information about a blob copy",
+      "targets": [
+        "CopyProperties"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 5,
+        "bm25": 3,
+        "dense": 9,
+        "hybrid": 4,
+        "hybrid_rerank": 4
+      }
+    },
+    {
+      "query": "Whether a blob is currently leased and for how long",
+      "targets": [
+        "LeaseProperties"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 4,
+        "bm25": null,
+        "dense": 2,
+        "hybrid": 2,
+        "hybrid_rerank": 7
+      }
+    },
+    {
+      "query": "Release the sockets held open by a client",
+      "targets": [
+        "BlobClient.close",
+        "BlobServiceClient.close",
+        "ContainerClient.close"
+      ],
+      "split": "val",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 10,
+        "bm25": 1,
+        "dense": 2,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Exception describing which blobs failed in a partially successful batch",
+      "targets": [
+        "PartialBatchErrorException"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 2,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Rules that replicate a blob to another account",
+      "targets": [
+        "ObjectReplicationPolicy",
+        "ObjectReplicationRule"
+      ],
+      "split": "test",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 1,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 7
+      }
+    },
+    {
+      "query": "Blob entry returned by a tag-based search",
+      "targets": [
+        "FilteredBlob"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 10,
+        "bm25": null,
+        "dense": 6,
+        "hybrid": null,
+        "hybrid_rerank": null
+      }
+    },
+    {
+      "query": "Virtual directory returned when listing with a delimiter",
+      "targets": [
+        "BlobPrefix"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": null,
+        "bm25": 1,
+        "dense": 3,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "Which location, primary or secondary, requests are sent to",
+      "targets": [
+        "LocationMode"
+      ],
+      "split": "train",
+      "style": "paraphrase",
+      "ranks": {
+        "title_only": 1,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "create_append_blob",
+      "targets": [
+        "BlobClient.create_append_blob"
+      ],
+      "split": "train",
+      "style": "keyword",
+      "ranks": {
+        "title_only": 1,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "create_page_blob maximum size",
+      "targets": [
+        "BlobClient.create_page_blob"
+      ],
+      "split": "train",
+      "style": "keyword",
+      "ranks": {
+        "title_only": 1,
+        "bm25": 4,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "walk_blobs name_starts_with delimiter",
+      "targets": [
+        "ContainerClient.walk_blobs"
+      ],
+      "split": "train",
+      "style": "keyword",
+      "ranks": {
+        "title_only": 2,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "set_legal_hold",
+      "targets": [
+        "BlobClient.set_legal_hold"
+      ],
+      "split": "train",
+      "style": "keyword",
+      "ranks": {
+        "title_only": 1,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "undelete_container retention days",
+      "targets": [
+        "BlobServiceClient.undelete_container"
+      ],
+      "split": "test",
+      "style": "keyword",
+      "ranks": {
+        "title_only": 1,
+        "bm25": 1,
+        "dense": 2,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "BlobLeaseClient proposed lease id",
+      "targets": [
+        "BlobLeaseClient.change"
+      ],
+      "split": "train",
+      "style": "keyword",
+      "ranks": {
+        "title_only": 3,
+        "bm25": 1,
+        "dense": 2,
+        "hybrid": 1,
+        "hybrid_rerank": 2
+      }
+    },
+    {
+      "query": "ManagedIdentityCredential client_id user-assigned",
+      "targets": [
+        "ManagedIdentityCredential"
+      ],
+      "split": "train",
+      "style": "keyword",
+      "ranks": {
+        "title_only": 6,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "InteractiveBrowserCredential redirect uri",
+      "targets": [
+        "InteractiveBrowserCredential"
+      ],
+      "split": "test",
+      "style": "keyword",
+      "ranks": {
+        "title_only": 5,
+        "bm25": 1,
+        "dense": 2,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "stage_block block_id length",
+      "targets": [
+        "BlobClient.stage_block"
+      ],
+      "split": "test",
+      "style": "keyword",
+      "ranks": {
+        "title_only": 1,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "get_blob_tags version snapshot",
+      "targets": [
+        "BlobClient.get_blob_tags"
+      ],
+      "split": "test",
+      "style": "keyword",
+      "ranks": {
+        "title_only": 1,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "BlobQueryReader records",
+      "targets": [
+        "BlobQueryReader.records",
+        "BlobQueryReader"
+      ],
+      "split": "test",
+      "style": "keyword",
+      "ranks": {
+        "title_only": 1,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "ContainerClient list_blobs include metadata",
+      "targets": [
+        "ContainerClient.list_blobs"
+      ],
+      "split": "test",
+      "style": "keyword",
+      "ranks": {
+        "title_only": 3,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 3
+      }
+    },
+    {
+      "query": "delete_immutability_policy",
+      "targets": [
+        "BlobClient.delete_immutability_policy"
+      ],
+      "split": "val",
+      "style": "keyword",
+      "ranks": {
+        "title_only": 1,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "set_premium_page_blob_tier",
+      "targets": [
+        "BlobClient.set_premium_page_blob_tier"
+      ],
+      "split": "train",
+      "style": "keyword",
+      "ranks": {
+        "title_only": 1,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "query": "get_service_properties analytics",
+      "targets": [
+        "BlobServiceClient.get_service_properties"
+      ],
+      "split": "train",
+      "style": "keyword",
+      "ranks": {
+        "title_only": 1,
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
     }
   ]
 }

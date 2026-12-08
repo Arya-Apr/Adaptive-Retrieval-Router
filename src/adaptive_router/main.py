@@ -6,26 +6,30 @@ from .learn import Learn
 from fastapi import FastAPI
 from .cache import RouteCache
 from .models import SearchRequest, SearchResponse
+from .retrieval import HybridRetriever
 from .routing import AzureRouter, cache_key
 from .services import McpRegistry, PermissionChecker, RagService
 from .workflow import build_workflow
 
 catalog = Catalog()
+retriever = HybridRetriever(catalog)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.entries = await asyncio.to_thread(catalog.build)
+    app.state.retrieval = await asyncio.to_thread(retriever.build)
     yield
+    retriever.close()
     if route_cache.redis:
         await route_cache.redis.aclose()
 
 app = FastAPI(title="Adaptive Retrieval Router", version="0.2.0", lifespan=lifespan)
-workflow = build_workflow(AzureRouter(), catalog, Learn(), PermissionChecker())
+workflow = build_workflow(AzureRouter(), retriever, Learn(), PermissionChecker())
 route_cache = RouteCache()
 
 
 @app.get("/health")
-async def health(): return {"status": "ok", "indexed_entries": app.state.entries}
+async def health(): return {"status": "ok", "indexed_entries": app.state.entries, "retrieval": {"strategy": retriever.strategy, **app.state.retrieval}}
 
 
 @app.post("/v1/search", response_model=SearchResponse)
