@@ -28,7 +28,7 @@ Project in one paragraph: FastAPI + LangGraph backend (`src/adaptive_router/`), 
 | Phase | Name | Status | Branch | Finished at commit |
 |---|---|---|---|---|
 | 0 | Checkpoint file | done | `phase-1-vector-db` (same commit) | see Phase 1 |
-| 1 | Vector DB + hybrid retrieval + reranking | done | `phase-1-vector-db` | PENDING_HASH |
+| 1 | Vector DB + hybrid retrieval + reranking | done | `phase-1-vector-db` | 38c4420 |
 | 2 | Multi-agent orchestration (expert MoE layer) | not started | `phase-2-orchestration` | — |
 | 3 | Fine-tuning (gating LoRA + embedding tuning) | not started | `phase-3-finetuning` | — |
 | 4 | Production ML (tracing, Redis cache, regression gate, load test) | not started | `phase-4-production` | — |
@@ -108,3 +108,8 @@ strategies. Full tables: README + `evaluation/results.json`.
 - `pytest -q`: 20 passed. `evaluation/run.py`: legacy summary identical to baseline (24/28, 9/12, 0.438, 7/12, 0.383); per-strategy numbers in the table above.
 - Regression gate: routing 24/28 = baseline; bm25 numbers = baseline; shipped strategy better on every retrieval metric except latency. PASS → committing and pushing `phase-1-vector-db`.
 - NEXT: confirm push succeeded, record commit hash in the phase table, then start Phase 2 (see RESUME HERE).
+
+### 2026-12-08 00:45 — Phase 1 — shipped
+- Committed `38c4420` and pushed to `origin/phase-1-vector-db` (push auth works). Phase table updated.
+- STOPPED before Phase 2: it needs a user decision on which LLM powers the expert agents (none is configured in this repo).
+- NEXT: get that answer, then `git checkout -b phase-2-orchestration` from `phase-1-vector-db`.
