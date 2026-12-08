@@ -9,6 +9,8 @@ export default {
       {source: "/api/search", destination: backend + "/v1/search"},
       {source: "/api/traces/:id", destination: backend + "/v1/traces/:id"},
       {source: "/api/health", destination: backend + "/health"},
+      {source: "/api/metrics", destination: backend + "/v1/metrics"},
+      {source: "/api/traces", destination: backend + "/v1/traces"},
     ];
   },
 };

@@ -32,13 +32,34 @@ npm run start -- --hostname 127.0.0.1 --port 3000
 
 Open http://127.0.0.1:3000. Try **Compare Python upload_blob with current Azure storage guidance**. The source labels distinguish installed SDK symbols from live citations. Live and hybrid searches send the query text to Microsoft's public endpoint. Use public technical questions. Local searches work offline once the embedding and reranker models have been downloaded (first start fetches about 200 MB from Hugging Face). Set `REDIS_URL` to enable route caching. The default local launch requires no database service.
 
+## Query understanding (NLP layer) and speed
+
+**NLP layer** (`src/adaptive_router/nlp.py`, deterministic, no model call, never raises). Before routing, a question is cleaned, typos in Azure vocabulary are repaired (`stoarge` -> `storage`), an intent is detected (learn, compare, troubleshoot, latest, how-to, reference, small talk), Azure services and code symbols are extracted, and the question is rewritten into a focused search query ("I want to learn about Azure AI, which document should I refer first?" -> `Azure AI documentation overview get started`). It is used three ways: a routing safety net (a real question can no longer fall through to the small-talk reply, and a learning question always reaches the live-docs expert; the response reports any override in `gate.adjusted`), a retrieval focus for the experts (passed through a `ContextVar`, so no expert signature changed), and source ranking (for learning questions, official training/overview pages outrank forum threads). The result is returned as `understanding` on `/v1/ask`.
+
+**Never an HTTP 500 from `/v1/ask`.** The orchestrator has a hard deadline (`ASK_TIMEOUT_S`, default 90) and a catch-all: a crash, a timeout or odd input returns a degraded answer (raw keyword retrieval, or a plain "please try again") with a warning, and exception text is not leaked. Trace recording failures are contained too.
+
+**Speed.** Measured on a fixed 6-question set against the local model (`loadtest/compare.py`, uncached): median 10.1 s -> 6.2 s, the comparison question 18.7 s -> 9.8 s, model calls per expert 3 to 5 -> 1. Repeats are answered in about 1 ms.
+- **Fast path** (`AGENTS_FAST_PATH`, default on): experts search and verify deterministically, then make one token-capped model call, instead of letting the model drive a multi-call tool loop. Set it to `false` to restore the loops. Trade-off: the live expert reads the top-ranked page instead of the model choosing among results.
+- **Two-tier caches**: an in-process L1 (LRU + TTL) in front of Redis for retrieval, gate decisions, whole answers and Microsoft Learn searches/pages. Caching works with no Redis at all, and a circuit breaker stops a dead Redis from adding its timeout to every request.
+- **Answer cache**: keyed by a pipeline identity (index, gate, model, prompts, NLP version, fast path), so changing any of them makes old answers unreachable. Only complete, confident, undegraded answers are cached (1 h if they used live docs, 24 h if SDK-only). Identical concurrent questions share one computation (single-flight).
+- Ollama `keep_alive` keeps the model resident between requests.
+
 ## Frontend
 
-`frontend/` is a Next.js app with no UI dependencies (plain CSS, no animation library). **Ask the experts** calls `/v1/ask` and shows: the answer with inline `[n]` markers that jump to its sources and an overall confidence meter; the **routing** panel (which gate decided, each expert's score against the 30% / 50% activation thresholds, activated vs pulled in by synthesis, cached decision); **where the time went** (stacked stage bar plus table, and model calls, tokens and cost from `/v1/traces/{id}`); and one card per expert with its status, confidence, latency, own citations and an expandable step log (model vs tool time). Degraded, timed-out and failed experts, low-confidence answers and the no-LLM fallback mode are labelled in words, not only colour. **Classic search** keeps the original `/v1/search` view. The header shows the live retrieval strategy, gate and agent model from `/health`.
+`frontend/` is a Next.js 16 app built with Material UI 9 (theme, layout, accessibility), Framer Motion (scroll-driven motion) and Recharts. Two tabs:
 
-Accessibility and motion: keyboard-operable throughout (Ctrl+Enter submits, step logs are `<details>`), skip link, labelled meters, focus moves to the answer when it arrives, status announced through a live region, light and dark themes, responsive down to phone width, and all animation (staggered reveal, meter growth, loading shimmer) is disabled under `prefers-reduced-motion`. The backend does not stream, so the loading state shows elapsed time and the expected duration rather than a made-up progress bar. Set `ROUTER_API_URL` if the API is not on `127.0.0.1:8000`.
+**Ask.** A parallax hero, then a composer (Ask the experts / Classic search, example chips, Ctrl+K to focus, Ctrl+Enter to send, cancel). The result reveals as you scroll, with a sticky scroll-spy section nav:
+- **Answer**: animated confidence gauge, `[n]` citation chips (hover previews the source, click jumps to and highlights it in Sources), copy with sources, JSON export, thumbs feedback, "instant, cached N s ago" badge, and follow-up suggestions derived from the detected topics.
+- **Understanding**: the NLP layer's intent, topics, code symbols, rewritten search query, typo fixes and any routing override.
+- **Routing and timing**: gate scores with the 30% / 50% activation thresholds (click an active expert to jump to its card), a clickable stage waterfall (Recharts), model-vs-tool time per expert, tokens and cost from the trace.
+- **Experts**: accordion per expert with status, confidence, sources and a step log with per-step timings.
+- **Sources**: filter by source, sort by relevance, expandable snippets.
 
-Verified by `npm run build` and by driving the production build in Chrome (headless, `playwright-core`) against the real backend, Redis, Qdrant and Ollama: small-talk, comparison (all three experts), classic search, keyboard submit and step expansion, citation anchors, mobile width with dark mode and reduced motion, no console errors. There are no automated frontend tests.
+**Dashboard.** Live (5 s refresh) KPIs and charts from `/v1/metrics` (stage p50/p95, expert activations, cache hit rate per layer, which gate decided) plus a clickable table of recent traces with a JSON inspector.
+
+Also: persisted history drawer (pin, remove, re-run; stored in this browser only), light/dark theme, error boundary around the result views, abortable requests with a client timeout and retry for reads, live backend status chips, and `prefers-reduced-motion` support (scroll and entrance animations are disabled). The Next.js rewrite proxy timeout is raised to 120 s: its 30 s default turned slow but successful answers into HTTP 500s. Set `ROUTER_API_URL` if the API is not on `127.0.0.1:8000`.
+
+Verified by `npm run build` and by driving the production build in headless Chrome (`playwright-core`) against the real backend, Redis, Qdrant and Ollama: ask, citation click, expert expand, cache hit on repeat, follow-ups, history, dashboard, dark mode, 390 px mobile width with no horizontal overflow, and no console errors. There are no automated frontend tests, and it was only checked in Chrome.
 
 ## SQL and retrieval
 

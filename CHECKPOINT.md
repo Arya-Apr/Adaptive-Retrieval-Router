@@ -7,12 +7,14 @@
 
 ## ▶ RESUME HERE
 
-**All phases 0-5 are done and pushed (`phase-1-vector-db` ... `phase-5-frontend`; hashes in the table).** There is no further planned work.
-Possible follow-ups (none started): calibrate SDK expert confidence (saturates ~0.998); cut `/v1/ask` latency by reducing model calls (see README load test: the
-Ollama expert loops are 91% of expert time, caching does not help); automated frontend tests; confirm `.github/workflows/regression.yml` on GitHub.
+**All phases 0-5 are done and pushed. A follow-up round (call it Phase 6: NLP layer, no-500 guarantee, faster answers, frontend rebuild) is on branch `phase-6-nlp-and-speed`, branched from `phase-5-frontend`, NOT merged anywhere.**
+There is no further planned work. Possible follow-ups (none started): calibrate SDK expert confidence (saturates ~0.998); the gate sends some SDK-style questions
+("How do I upload a blob with the Python SDK?") to the live expert only; automated frontend tests; confirm `.github/workflows/regression.yml` on GitHub; update
+`evaluation/` to score the NLP layer's intent detection and routing overrides on the 228 routing cases (not done: only unit-tested on hand-written cases).
 Run it: backend `REDIS_URL=redis://localhost:6379/0 QDRANT_URL=http://localhost:6333 uvicorn adaptive_router.main:app --app-dir src --port 8000`
-(containers `atlas-redis`, `atlas-qdrant` are mine and still running; needs Ollama), frontend `cd frontend && npm run build && npx next start -p 3000`
-(do NOT rebuild while `next start` is running: it 500s). Tests: `pytest` (91). Regression gate: `python evaluation/run.py` then `python evaluation/check_regression.py`.
+(containers `atlas-redis`, `atlas-qdrant` are mine; needs Ollama; Redis and Qdrant are optional: without them it uses embedded Qdrant and the in-process cache),
+frontend `cd frontend && npm run build && npx next start -p 3000` (do NOT rebuild while `next start` runs: it breaks the server; stop it first). Tests: `pytest` (154).
+Regression gate: `python evaluation/run.py [--skip-llm]` then `python evaluation/check_regression.py` (passed after the Phase 6 changes: 41 ok, 3 skipped under --skip-llm).
 
 Project in one paragraph: FastAPI + LangGraph backend (`src/adaptive_router/`), Next.js frontend
 (`frontend/`), SQLite FTS5 index (256 entries) over the installed `azure-identity` and
@@ -198,3 +200,13 @@ strategies. Full tables: README + `evaluation/results.json`.
 
 ### 2026-12-08 07:25 — Phase 5 — shipped
 - Committed 91077d2, pushed to origin/phase-5-frontend. Phase table updated. All phases complete.
+
+### 2026-12-08 — Phase 6 (follow-up round, branch `phase-6-nlp-and-speed`) — NLP layer, no-500, speed, frontend rebuild
+- Trigger: the user got "The router answered with an error (500)" in the UI for "I want to learn about Azure AI, which document should I refer first?". Root cause: the Next.js rewrite proxy's default 30 s timeout ("Failed to proxy ... socket hang up" in the frontend log); the backend was healthy and answered the same question with HTTP 200. Fix: `experimental.proxyTimeout` 120000 in `frontend/next.config.mjs`. Separately the answer was poor (searched just "Azure AI", recommended a Q&A forum thread).
+- Built: `nlp.py` (cleaning, typo repair, intent, topics/symbols, query rewrite, routing safety net `adjust_gate`, `rank_learn_results`, ContextVar focus), orchestrator integration + `understanding` and `gate.adjusted` on the response, `ask()` deadline + catch-all (`ASK_TIMEOUT_S`), experts use the focus. Result: the failing question now returns the official Learn training path "Get started with AI applications and agents on Azure".
+- Speed: fast path (one model call per expert), `LocalCache` L1 + Redis L2, circuit breaker, `AnswerCache` with pipeline-identity keys and single-flight, Learn search/page cache (and one fewer MCP round trip), Ollama `keep_alive`/`num_predict`. Measured (`loadtest/compare-loop.json` vs `compare-fast.json`, 6 questions, uncached): median 10052 -> 6222 ms, mean 11497 -> 6607 ms, comparison 18686 -> 9829 ms, model calls 3 -> 1 per expert; repeats 1 ms.
+- Frontend rebuilt (MUI 9, Framer Motion, Recharts): see README "Frontend". Bugs found by driving it in Chrome: MUI 9 ignores system props (`flexWrap`, `rowGap`, `fontFamily`, ...) so 41 usages were moved into `sx`; CSS grid `1fr` columns overflowed at 390 px (use `minmax(0,1fr)`); long Chip labels do not wrap; a missing icon name (`DeleteOutline`). Rebuilding under a running `next start` breaks it (happened 4 times).
+- Backend bugs fixed along the way: cached answers re-counted the original run's tokens/model time in `/v1/metrics` (now 0, tested); two tests became order-dependent once the L1 cache existed (they now clear it explicitly).
+- Tests: 154 pass (was 91): `test_nlp.py` (29), `test_speed.py` (19), +14 orchestrator/production. Retrieval regression gate: PASS (41 ok, 0 regressed, 3 skipped: LLM-gate numbers not re-measured under --skip-llm).
+- Not verified / limits: the NLP intent detector was only checked on hand-written cases, not on the 228-case routing set; the fast path was compared on 6 questions only (answer quality judged by reading two answers, not by an eval); `GATE`-level decisions unchanged; frontend has no automated tests and was only run in Chrome; screen-reader behaviour reasoned, not tested.
+
