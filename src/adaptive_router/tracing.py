@@ -39,6 +39,7 @@ def build_trace(resp: AskResponse, query: str | None = None) -> dict:
         query_sha=hashlib.sha256(resp.query.encode()).hexdigest()[:16], query_chars=len(resp.query),
         gate=dict(method=resp.gate.method, scores=resp.gate.scores, selected=resp.gate.selected, executed=resp.gate.executed,
                   latency_ms=resp.gate.latency_ms, cached=resp.gate.cached),
+        intent=(resp.understanding or {}).get("intent"), nlp_adjusted=resp.gate.adjusted or None, typo_fixes=len((resp.understanding or {}).get("corrections", [])),
         stages_ms=resp.timings_ms, experts=experts, llm_calls=sum(u.llm_calls for u in usage),
         prompt_tokens=prompt, completion_tokens=completion, llm_seconds=round(llm_ms / 1000, 2),
         # Local Ollama costs no money; the price knobs exist so the same accounting works if the agent LLM becomes a paid API.

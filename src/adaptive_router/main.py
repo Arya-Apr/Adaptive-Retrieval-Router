@@ -94,7 +94,10 @@ async def search(request: SearchRequest):
 async def ask(request: AskRequest):
     """Gate -> activated experts -> judge. Always answers: expert failures degrade the response instead of failing it."""
     response = await orchestrator.ask(request.query, request.user_id)
-    traces.record(response, request.query)
+    try:
+        traces.record(response, request.query)
+    except Exception:  # observability must never turn a good answer into an error
+        log.exception("trace recording failed")
     return response
 
 

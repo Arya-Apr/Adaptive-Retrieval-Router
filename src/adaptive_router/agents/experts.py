@@ -13,6 +13,7 @@ import re
 import time
 
 from ..learn import Learn, LearnUnavailable
+from ..nlp import current_focus, rank_learn_results
 from ..retrieval import HybridRetriever
 from .llm import LLM, LLMUnavailable
 from .loop import Tool, run_loop
@@ -51,6 +52,15 @@ def first_sentence(text: str, limit: int = 220) -> str:
     return cut[:limit]
 
 
+def focused(query: str, system: str) -> tuple[str, str, str]:
+    """Apply the NLP layer's understanding (if the orchestrator set one) -> (user message, system prompt, search query)."""
+    f = current_focus()
+    if f is None or f.intent == "chitchat":
+        return query, system, query
+    msg = query if not f.search_query or f.search_query == query else f"{query}\n\n(Suggested search query: {f.search_query})"
+    return msg, (system + "\n" + f.answer_hint if f.answer_hint else system), f.search_query or query
+
+
 class Expert:
     name = "expert"
 
@@ -84,6 +94,7 @@ class SDKExpert(Expert):
     async def _run(self, query: str) -> ExpertOutput:
         ev, verified = Evidence(self.name), {}
         warnings: list[str] = []
+        user_msg, system, search_q = focused(query, SDK_SYSTEM)
 
         async def search_sdk(query: str) -> str:
             r = await asyncio.to_thread(self.retriever.retrieve, query, None, 5)
@@ -107,7 +118,7 @@ class SDKExpert(Expert):
         mode, steps, usage, text = "llm", [], Usage(), ""
         if self.use_llm:
             try:
-                res = await run_loop(self.llm, SDK_SYSTEM, query, tools, max_steps=self.max_steps, timeout=self.loop_timeout)
+                res = await run_loop(self.llm, system, user_msg, tools, max_steps=self.max_steps, timeout=self.loop_timeout)
                 steps, usage, text = res.steps, res.usage, res.text
             except LLMUnavailable as exc:
                 warnings.append(f"LLM unavailable ({exc}); answered from retrieval only")
@@ -116,7 +127,7 @@ class SDKExpert(Expert):
             mode = "deterministic"
         if mode == "deterministic" or not ev.items or not text.strip():
             if not ev.items:
-                await search_sdk(query)
+                await search_sdk(search_q)
             top = ev.items[0] if ev.items else None
             if top:
                 await inspect_sdk(top.title)
@@ -170,11 +181,13 @@ class LiveDocsExpert(Expert):
     async def _run(self, query: str) -> ExpertOutput:
         ev, fetched = Evidence(self.name), set()
         warnings: list[str] = []
+        user_msg, system, search_q = focused(query, LIVE_SYSTEM)
+        intent = (current_focus().intent if current_focus() else "")
 
         async def search_learn(query: str) -> str:
             hits = await self.learn.search(query, ["microsoft-learn"], "agent")
             lines = []
-            for h in hits[:5]:
+            for h in rank_learn_results(hits, intent)[:5]:  # learning questions: official overviews before forum threads
                 n = ev.add(h.title, h.url, "microsoft-learn", h.snippet, None)
                 lines.append(f"[{n}] {h.title}: {first_sentence(h.snippet, 220)}")
             return "\n".join(lines) or "no results"
@@ -196,17 +209,17 @@ class LiveDocsExpert(Expert):
         try:
             if self.use_llm:
                 try:
-                    res = await run_loop(self.llm, LIVE_SYSTEM, query, tools, max_steps=self.max_steps, timeout=self.loop_timeout)
+                    res = await run_loop(self.llm, system, user_msg, tools, max_steps=self.max_steps, timeout=self.loop_timeout)
                     steps, usage, text = res.steps, res.usage, res.text
                     if ev.items and not fetched:  # the model skipped the read step: do it for it, then summarize the real page
-                        text = await self._read_top_page(query, ev, fetch_page, steps, usage, warnings) or text
+                        text = await self._read_top_page(query, ev, fetch_page, steps, usage, warnings, system) or text
                 except LLMUnavailable as exc:
                     warnings.append(f"LLM unavailable ({exc}); returned search results without summarizing")
                     mode = "deterministic"
             else:
                 mode = "deterministic"
             if not ev.items:
-                await search_learn(query)
+                await search_learn(search_q)
         except LearnUnavailable:
             return ExpertOutput(expert=self.name, status="error", answer="", confidence=0.0, steps=steps, usage=usage,
                                 warnings=["Microsoft Learn is unavailable. Live results could not be retrieved."])
@@ -223,7 +236,7 @@ class LiveDocsExpert(Expert):
                             confidence=confidence, citations=cited if ev.items else [], steps=steps, usage=usage, warnings=warnings)
 
 
-    async def _read_top_page(self, query, ev, fetch_page, steps, usage, warnings) -> str:
+    async def _read_top_page(self, query, ev, fetch_page, steps, usage, warnings, system=LIVE_SYSTEM) -> str:
         top = ev.items[0]
         started = time.perf_counter()
         try:
@@ -233,7 +246,7 @@ class LiveDocsExpert(Expert):
             return ""
         steps.append(Step(kind="tool", name="fetch_page", detail=f"auto-fetch [{top.id}] {top.title}",
                           ms=round((time.perf_counter() - started) * 1000, 1)))
-        res = await self.llm.chat([{"role": "system", "content": LIVE_SYSTEM}, {"role": "user", "content":
+        res = await self.llm.chat([{"role": "system", "content": system}, {"role": "user", "content":
                                   f"Question: {query}\n\nPage [{top.id}] {top.title}:\n{page}\n\n"
                                   f"Answer using this page, citing [{top.id}]."}],
                                   timeout=self.loop_timeout)

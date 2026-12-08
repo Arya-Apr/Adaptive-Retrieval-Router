@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     trace_log_queries: bool = False  # traces hold a query hash, never its text, unless this is true
     cost_per_1k_prompt_tokens: float = 0.0  # local Ollama is free; set both to price a hosted model
     cost_per_1k_completion_tokens: float = 0.0
+    ask_timeout_s: float = 90.0  # hard ceiling for one /v1/ask: beyond it a degraded answer is returned instead of an error
     gate_none_threshold: float = 0.3  # top gate score below this activates no expert
     gate_second_threshold: float = 0.5  # runner-up expert is also activated at or above this
 

@@ -60,6 +60,7 @@ class GateDecision(BaseModel):
     usage: Usage = Field(default_factory=Usage)
     warnings: list[str] = Field(default_factory=list)
     cached: bool = False
+    adjusted: str = ""  # set when the NLP safety net changed the gate's choice
 
 
 class AskRequest(BaseModel):
@@ -78,4 +79,7 @@ class AskResponse(BaseModel):
     warnings: list[str] = Field(default_factory=list)
     degraded: bool = False
     latency_ms: float = 0.0
+    understanding: dict | None = None  # nlp.Understanding.as_dict(): intent, topics, rewritten search query, typo fixes
+    served_from_cache: bool = False
+    cache_age_s: float = 0.0
     timings_ms: dict[str, float] = Field(default_factory=dict)  # wall time per stage: gate, experts, synthesis, judge

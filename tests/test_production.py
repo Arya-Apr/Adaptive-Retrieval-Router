@@ -288,3 +288,17 @@ def test_regression_gate_does_not_count_unmeasured_or_stale_metrics_as_passes():
     missing = json.loads(json.dumps(results))
     del missing["retrieval"]["frozen_12"]["dense"]
     assert cr.compare(missing, baseline, strict=True)[1] is True
+
+
+def test_a_failing_trace_recorder_cannot_turn_an_answer_into_an_error(monkeypatch):
+    from adaptive_router import main
+    from adaptive_router.agents.types import AskResponse, GateDecision
+
+    async def fake_ask(query, user_id):
+        return AskResponse(request_id="r", query=query, gate=GateDecision(scores={}, selected=[], executed=[], method="heuristic"),
+                           experts=[], answer="ok", confidence=1, citations=[])
+    monkeypatch.setattr(main.orchestrator, "ask", fake_ask)
+    monkeypatch.setattr(main.traces, "record", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("disk full")))
+    with TestClient(app) as client:
+        r = client.post("/v1/ask", json={"query": "anything at all", "user_id": "u"})
+        assert r.status_code == 200 and r.json()["answer"] == "ok"

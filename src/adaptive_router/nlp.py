@@ -199,3 +199,22 @@ def rank_learn_results(hits: list, intent: str) -> list:
         w = sum(weight for pattern, weight in _LEARN_BOOST if pattern.search(url))
         return w + (1.5 if _LEARN_TITLE.search(getattr(h, "title", "") or "") else 0)
     return [h for _, h in sorted(enumerate(hits), key=lambda ih: (-weight(ih[1]), ih[0]))]
+
+
+# The orchestrator sets this for the duration of a request; experts read it. A ContextVar is inherited by asyncio tasks (gather,
+# wait_for), so no expert signature has to change and an expert run outside the orchestrator (tests, scripts) simply sees None.
+from contextvars import ContextVar
+
+_focus: ContextVar["Understanding | None"] = ContextVar("atlas_focus", default=None)
+
+
+def set_focus(u: "Understanding | None"):
+    return _focus.set(u)
+
+
+def reset_focus(token) -> None:
+    _focus.reset(token)
+
+
+def current_focus() -> "Understanding | None":
+    return _focus.get()

@@ -1,5 +1,6 @@
 """LangGraph workflow: gate -> activated experts (parallel) -> [synthesis] -> judge, with fallbacks at every stage."""
 import asyncio
+import logging
 import time
 import uuid
 from typing import TypedDict
@@ -7,12 +8,14 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from ..config import settings
+from ..nlp import Understanding, adjust_gate, reset_focus, set_focus, understand
 from ..retrieval import HybridRetriever
 from .experts import Expert
-from .gating import Gate
+from .gating import Gate, executed_for
 from .judge import judge
 from .types import AskResponse, Citation, ExpertOutput, GateDecision, Usage
 
+log = logging.getLogger("atlas.orchestrator")
 GREETING = "Hello! Ask me about the installed Azure SDK or current Microsoft Learn guidance."
 
 
@@ -20,6 +23,7 @@ class State(TypedDict, total=False):
     query: str
     user_id: str
     gate: GateDecision
+    understanding: Understanding
     outputs: list[ExpertOutput]
     timings: dict[str, float]
 
@@ -54,6 +58,9 @@ class Orchestrator:
     async def _gate(self, state: State):
         started = time.perf_counter()
         decision = await self.gate.decide(state["query"])
+        selected, note = adjust_gate(decision.selected, decision.executed, state["understanding"])
+        if note:  # the NLP safety net overrides the gate; the response says so
+            decision = decision.model_copy(update={"selected": selected, "executed": executed_for(selected), "adjusted": note})
         return {"gate": decision, "timings": {"gate": round((time.perf_counter() - started) * 1000, 1)}}
 
     async def _first_stage(self, state: State):
@@ -81,15 +88,46 @@ class Orchestrator:
         return text, cites, ["Answered by raw keyword retrieval because every expert failed"]
 
     async def ask(self, query: str, user_id: str) -> AskResponse:
+        """Never raises and never takes longer than ASK_TIMEOUT_S: any failure becomes a degraded answer, not an HTTP 500."""
         started = time.perf_counter()
-        state = await self.graph.ainvoke({"query": query, "user_id": user_id})
+        understanding = understand(query)
+        try:
+            return await asyncio.wait_for(self._ask(query, user_id, understanding), settings.ask_timeout_s)
+        except asyncio.TimeoutError:
+            reason = f"the request exceeded the {settings.ask_timeout_s:.0f}s limit"
+        except Exception as exc:  # a bug or an outage anywhere in the graph still yields an answer
+            log.exception("ask failed")
+            reason = f"an internal error occurred ({type(exc).__name__})"
+        return await self._emergency(query, understanding, reason, started)
+
+    async def _emergency(self, query: str, u: Understanding, reason: str, started: float) -> AskResponse:
+        text, cites, extra = "", [], []
+        try:
+            text, cites, extra = await asyncio.wait_for(self._fallback(u.search_query or query), 10)
+        except Exception:
+            extra = ["Retrieval fallback also failed"]
+        total = round((time.perf_counter() - started) * 1000, 1)
+        answer = text or "I could not produce an answer for that question right now. Please try again, or rephrase it."
+        gate = GateDecision(scores={}, selected=[], executed=[], method="heuristic", warnings=[])
+        return AskResponse(request_id=str(uuid.uuid4()), query=query, gate=gate, experts=[], answer=answer, confidence=0.0, citations=cites,
+                           warnings=[f"Degraded answer: {reason}."] + extra, degraded=True, latency_ms=total, understanding=u.as_dict(),
+                           timings_ms={"total": total})
+
+    async def _ask(self, query: str, user_id: str, understanding: Understanding) -> AskResponse:
+        started = time.perf_counter()
+        token = set_focus(understanding)
+        try:
+            state = await self.graph.ainvoke({"query": query, "user_id": user_id, "understanding": understanding})
+        finally:
+            reset_focus(token)
         gate, outputs = state["gate"], state.get("outputs", [])
         warnings = list(gate.warnings)
         timings = dict(state.get("timings", {}))
         if not gate.executed:
             total = round((time.perf_counter() - started) * 1000, 1)
             return AskResponse(request_id=str(uuid.uuid4()), query=query, gate=gate, experts=[], answer=GREETING, confidence=1.0,
-                               citations=[], warnings=warnings, latency_ms=total, timings_ms={**timings, "total": total})
+                               citations=[], warnings=warnings, latency_ms=total, understanding=understanding.as_dict(),
+                               timings_ms={**timings, "total": total})
         judge_started = time.perf_counter()
         judged = judge(outputs, gate.executed)
         warnings += [w for w in judged.warnings if w not in warnings]
@@ -103,4 +141,4 @@ class Orchestrator:
         total = round((time.perf_counter() - started) * 1000, 1)
         return AskResponse(request_id=str(uuid.uuid4()), query=query, gate=gate, experts=outputs, answer=answer,
                            confidence=confidence, citations=citations, warnings=warnings, degraded=degraded,
-                           latency_ms=total, timings_ms={**timings, "total": total})
+                           latency_ms=total, understanding=understanding.as_dict(), timings_ms={**timings, "total": total})
