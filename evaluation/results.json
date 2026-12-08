@@ -19,7 +19,8 @@
       "synthesis": 34,
       "none": 16
     },
-    "finetuned_ms_per_query": 58.9,
+    "llm_model": "qwen3:latest",
+    "finetuned_ms_per_query": 62.1,
     "finetuned_adapter": {
       "base": "Qwen/Qwen3-0.6B",
       "r": 16,
@@ -112,6 +113,88 @@
         },
         "route_equiv_correct": 186,
         "mean_experts_selected": 1.07,
+        "mean_experts_executed": 1.31
+      }
+    },
+    "llm": {
+      "frozen_28": {
+        "n": 28,
+        "exact": 0.893,
+        "correct": 25,
+        "macro": 0.883,
+        "per_class": {
+          "sdk": 0.917,
+          "live": 1.0,
+          "synthesis": 0.5,
+          "both": 1.0,
+          "none": 1.0
+        },
+        "route_equiv_correct": 27,
+        "mean_experts_selected": 1.0,
+        "mean_experts_executed": 1.14
+      },
+      "expanded_train": {
+        "n": 120,
+        "exact": 0.792,
+        "correct": 95,
+        "macro": 0.867,
+        "per_class": {
+          "live": 0.944,
+          "both": 1.0,
+          "synthesis": 0.667,
+          "none": 1.0,
+          "sdk": 0.723
+        },
+        "route_equiv_correct": 101,
+        "mean_experts_selected": 1.16,
+        "mean_experts_executed": 1.36
+      },
+      "expanded_val": {
+        "n": 41,
+        "exact": 0.878,
+        "correct": 36,
+        "macro": 0.906,
+        "per_class": {
+          "live": 0.833,
+          "both": 1.0,
+          "synthesis": 0.833,
+          "none": 1.0,
+          "sdk": 0.864
+        },
+        "route_equiv_correct": 37,
+        "mean_experts_selected": 1.07,
+        "mean_experts_executed": 1.32
+      },
+      "expanded_test": {
+        "n": 39,
+        "exact": 0.692,
+        "correct": 27,
+        "macro": 0.767,
+        "per_class": {
+          "live": 1.0,
+          "both": 1.0,
+          "synthesis": 0.167,
+          "none": 1.0,
+          "sdk": 0.667
+        },
+        "route_equiv_correct": 32,
+        "mean_experts_selected": 1.23,
+        "mean_experts_executed": 1.28
+      },
+      "all": {
+        "n": 228,
+        "exact": 0.803,
+        "correct": 183,
+        "macro": 0.858,
+        "per_class": {
+          "sdk": 0.758,
+          "live": 0.944,
+          "synthesis": 0.588,
+          "both": 1.0,
+          "none": 1.0
+        },
+        "route_equiv_correct": 197,
+        "mean_experts_selected": 1.14,
         "mean_experts_executed": 1.31
       }
     },
@@ -2272,2268 +2355,6 @@
             "live"
           ],
           "exact": false
-        },
-        {
-          "query": "Release the sockets held open by a client",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Exception describing which blobs failed in a partially successful batch",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Rules that replicate a blob to another account",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Blob entry returned by a tag-based search",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Virtual directory returned when listing with a delimiter",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Which location, primary or secondary, requests are sent to",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "create_append_blob",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "create_page_blob maximum size",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "walk_blobs name_starts_with delimiter",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "set_legal_hold",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "undelete_container retention days",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "BlobLeaseClient proposed lease id",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "ManagedIdentityCredential client_id user-assigned",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "InteractiveBrowserCredential redirect uri",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "stage_block block_id length",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "get_blob_tags version snapshot",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "BlobQueryReader records",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "ContainerClient list_blobs include metadata",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "delete_immutability_policy",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "set_premium_page_blob_tier",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "get_service_properties analytics",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        }
-      ],
-      "finetuned": [
-        {
-          "query": "Authenticate using a managed identity",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Download a blob into a stream",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Enumerate blobs in a container",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Upload bytes from a file",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Restore a soft-deleted blob",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Issue a user delegation key",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Stage a block before committing it",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Sign in using Azure CLI credentials",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Authenticate through an interactive browser",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Rotate the lease identifier",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Read container metadata and properties",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Copy data from a source URL",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "What is the latest Azure storage pricing?",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Which regions support zone redundancy today?",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Look up the service limits on Microsoft Learn",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live",
-            "sdk"
-          ],
-          "exact": false
-        },
-        {
-          "query": "Has Entra authentication guidance changed this week?",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Are there new features in the November release?",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Check current redundancy options",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Compare my installed identity client with the latest guidance",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [
-            "synthesis"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Find the Python upload method and its current service limits",
-          "gold": [
-            "sdk",
-            "live"
-          ],
-          "selected": [
-            "live",
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Show the local retry settings alongside release notes",
-          "gold": [
-            "sdk",
-            "live"
-          ],
-          "selected": [
-            "live",
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Compare DefaultAzureCredential with the newest authentication guidance",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [
-            "synthesis"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Compare BlobClient.upload_blob in my environment with today's limits",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [
-            "synthesis"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Check SDK lease duration against Microsoft Learn",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": false
-        },
-        {
-          "query": "hello",
-          "gold": [],
-          "selected": [],
-          "exact": true
-        },
-        {
-          "query": "Thanks!",
-          "gold": [],
-          "selected": [],
-          "exact": true
-        },
-        {
-          "query": "Good morning",
-          "gold": [],
-          "selected": [],
-          "exact": true
-        },
-        {
-          "query": "thank you",
-          "gold": [],
-          "selected": [],
-          "exact": true
-        },
-        {
-          "query": "What is the current price of hot versus cool blob storage?",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Which Azure regions offer availability zones for storage accounts right now?",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "How does geo-redundant storage replication work?",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "What are the scalability targets for a single storage account?",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Has the Azure Blob Storage SLA changed recently?",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "What is new in Azure Storage this month?",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Explain the difference between LRS, ZRS and GRS",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "How do I configure a private endpoint for a storage account?",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "What is the maximum size of a block blob today?",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Is Azure Data Lake Storage Gen1 retired?",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "What are Microsoft's recommended practices for securing a storage account?",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Walk me through the quickstart for Azure Blob Storage",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": false
-        },
-        {
-          "query": "Which Entra roles grant read access to blob data?",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "What are the current limits on the number of containers per account?",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Are there breaking changes announced for Azure Identity?",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "How much does the archive tier cost per gigabyte today?",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "What does Microsoft say about soft delete retention periods?",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Tell me about the latest Azure Storage features for data protection",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "What is the recommended way to migrate data into Blob Storage?",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Does Azure Storage support customer-managed keys in all regions?",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Learn page about lifecycle management policies",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Which authentication method does Microsoft recommend for production apps?",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "What is the throughput limit for premium block blob accounts?",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Summarize the newest guidance on shared access signatures",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "When does support for TLS 1.0 end for Azure Storage?",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "What is the current status of Azure Storage static website hosting limits?",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Are managed identities available for Azure Pipelines service connections today?",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "What are the supported Azure CLI commands for creating a container?",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "How is Azure Storage billed for transactions?",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Release notes for the Azure Storage service this quarter",
-          "gold": [
-            "live"
-          ],
-          "selected": [
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Show the method that sets a blob's access tier and the documented tier minimum retention days",
-          "gold": [
-            "sdk",
-            "live"
-          ],
-          "selected": [
-            "sdk",
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Which class lists containers in the SDK, and what are the current limits on listing results?",
-          "gold": [
-            "sdk",
-            "live"
-          ],
-          "selected": [
-            "live",
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Find the credential for managed identity in my installed package and the latest guidance for using it in containers",
-          "gold": [
-            "sdk",
-            "live"
-          ],
-          "selected": [
-            "sdk",
-            "live"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Give me the Python call to create a snapshot and Microsoft's pricing notes on snapshots",
-          "gold": [
-            "sdk",
-            "live"
-          ],
-          "selected": [
-            "live",
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "What does the installed SDK offer for retries, and what do the docs recommend for backoff?",
-          "gold": [
-            "sdk",
-            "live"
-          ],
-          "selected": [
-            "live",
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Show the SAS permission classes in my SDK and the current docs on SAS expiry best practice",
-          "gold": [
-            "sdk",
-            "live"
-          ],
-          "selected": [
-            "live",
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "List the lease methods in the SDK and the documented lease duration limits",
-          "gold": [
-            "sdk",
-            "live"
-          ],
-          "selected": [
-            "live",
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Find the Python way to enable soft delete restore and the current retention policy limits",
-          "gold": [
-            "sdk",
-            "live"
-          ],
-          "selected": [
-            "live",
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Which SDK method uploads in blocks, and what block size limits are documented now?",
-          "gold": [
-            "sdk",
-            "live"
-          ],
-          "selected": [
-            "live",
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Show the credential class for workload identity and the newest Kubernetes setup docs",
-          "gold": [
-            "sdk",
-            "live"
-          ],
-          "selected": [
-            "live",
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Name the SDK method for immutability policies and the latest compliance documentation",
-          "gold": [
-            "sdk",
-            "live"
-          ],
-          "selected": [
-            "live",
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Which Python class handles customer-provided keys and what does Microsoft currently say about them?",
-          "gold": [
-            "sdk",
-            "live"
-          ],
-          "selected": [
-            "live",
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "What Python method deletes many blobs and what are the current batch size limits?",
-          "gold": [
-            "sdk",
-            "live"
-          ],
-          "selected": [
-            "live",
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Give me the SDK call for tagging blobs along with the current tag limits",
-          "gold": [
-            "sdk",
-            "live"
-          ],
-          "selected": [
-            "live",
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Which installed credential uses the Azure CLI, and what is the latest guidance on developer sign-in?",
-          "gold": [
-            "sdk",
-            "live"
-          ],
-          "selected": [
-            "live",
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Show how the SDK sets CORS rules and what the documentation recommends today",
-          "gold": [
-            "sdk",
-            "live"
-          ],
-          "selected": [
-            "live",
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "List the SDK functions for page blobs and the newest page blob size limits",
-          "gold": [
-            "sdk",
-            "live"
-          ],
-          "selected": [
-            "live",
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "What is the method to query blob contents in the SDK and the latest quick query documentation?",
-          "gold": [
-            "sdk",
-            "live"
-          ],
-          "selected": [
-            "live",
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Which SDK class represents a container access policy, and what does current guidance say about public access?",
-          "gold": [
-            "sdk",
-            "live"
-          ],
-          "selected": [
-            "live",
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Show the method for the user delegation key and the docs on how long it stays valid now",
-          "gold": [
-            "sdk",
-            "live"
-          ],
-          "selected": [
-            "live",
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Compare BlobClient.upload_blob in my installed SDK with what Microsoft documents today",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [
-            "synthesis"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Does my installed version of ManagedIdentityCredential match the current documentation?",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [
-            "synthesis"
-          ],
-          "exact": true
-        },
-        {
-          "query": "How does the SDK's ContainerClient.list_blobs differ from the latest guidance on listing blobs?",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [
-            "synthesis"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Compare the installed ChainedTokenCredential behaviour with the newest authentication docs",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [
-            "synthesis"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Is my installed AzureCliCredential consistent with Microsoft's current recommendations?",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [
-            "synthesis"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Contrast the SDK's lease API with the latest documented lease behaviour",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [
-            "synthesis"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Check whether BlobClient.set_immutability_policy in my environment agrees with the current docs",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [
-            "synthesis"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Compare what the installed DefaultAzureCredential tries with what the docs say it tries now",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [
-            "synthesis"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Are there differences between the SDK's retry policies and the guidance Microsoft publishes today?",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [
-            "synthesis"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Compare the signature of BlobServiceClient.get_user_delegation_key here against the latest reference",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [
-            "synthesis"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Does the installed ContainerClient.walk_blobs behave the way the current documentation describes?",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [
-            "synthesis"
-          ],
-          "exact": true
-        },
-        {
-          "query": "How does my local WorkloadIdentityCredential compare with the newest workload identity guidance?",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [
-            "synthesis"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Compare ExponentialRetry in the installed package to Microsoft's current retry recommendations",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [
-            "synthesis"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Does BlobClient.query_blob in my SDK match the latest quick query documentation?",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [
-            "synthesis"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Contrast the installed SAS permission classes with the current shared access signature docs",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [
-            "synthesis"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Check the installed OnBehalfOfCredential against what Microsoft Learn says now",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [],
-          "exact": false
-        },
-        {
-          "query": "Is BlobClient.start_copy_from_url in my version aligned with today's documented copy limits?",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [
-            "synthesis"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Compare the SDK's undelete_blob with the latest soft delete guidance",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [
-            "synthesis"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Compare my installed TokenCachePersistenceOptions against current docs",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [
-            "synthesis"
-          ],
-          "exact": true
-        },
-        {
-          "query": "How well does the SDK's get_blob_tags match the newest documentation?",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [
-            "synthesis"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Verify the installed BlobLeaseClient against Microsoft's latest lease documentation",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [
-            "synthesis"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Compare what the installed CertificateCredential accepts to what Learn currently documents",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [
-            "synthesis"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Does my version of BlobServiceClient.set_service_properties line up with the current service docs?",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [
-            "synthesis"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Compare the SDK documentation for set_standard_blob_tier with today's tiering guidance",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [
-            "synthesis"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Check whether InteractiveBrowserCredential in my environment differs from the latest sign-in guidance",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [
-            "synthesis"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Compare the installed StorageStreamDownloader with the latest download documentation",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [
-            "synthesis"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Is the SDK's find_blobs_by_tags consistent with the documented tag query syntax today?",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [
-            "synthesis"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Compare my SDK's CorsRule class with Microsoft's current CORS documentation",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [
-            "synthesis"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Contrast the SDK's BlobClient.create_snapshot with the latest snapshot guidance",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [
-            "synthesis"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Compare the installed EnvironmentCredential with the newest environment variable documentation",
-          "gold": [
-            "synthesis"
-          ],
-          "selected": [
-            "synthesis"
-          ],
-          "exact": true
-        },
-        {
-          "query": "hi there",
-          "gold": [],
-          "selected": [],
-          "exact": true
-        },
-        {
-          "query": "Thanks a lot!",
-          "gold": [],
-          "selected": [],
-          "exact": true
-        },
-        {
-          "query": "ok great",
-          "gold": [],
-          "selected": [],
-          "exact": true
-        },
-        {
-          "query": "good evening",
-          "gold": [],
-          "selected": [],
-          "exact": true
-        },
-        {
-          "query": "bye",
-          "gold": [],
-          "selected": [],
-          "exact": true
-        },
-        {
-          "query": "cool, thank you",
-          "gold": [],
-          "selected": [],
-          "exact": true
-        },
-        {
-          "query": "hey",
-          "gold": [],
-          "selected": [],
-          "exact": true
-        },
-        {
-          "query": "thanks, that helps",
-          "gold": [],
-          "selected": [],
-          "exact": true
-        },
-        {
-          "query": "Good afternoon",
-          "gold": [],
-          "selected": [],
-          "exact": true
-        },
-        {
-          "query": "appreciate it",
-          "gold": [],
-          "selected": [],
-          "exact": true
-        },
-        {
-          "query": "great, thanks!",
-          "gold": [],
-          "selected": [],
-          "exact": true
-        },
-        {
-          "query": "hello again",
-          "gold": [],
-          "selected": [],
-          "exact": true
-        },
-        {
-          "query": "Sign in a user by showing them a code to enter on another device",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Authenticate as a service principal using a PEM certificate",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Use an application secret to authenticate my service",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Try several credentials in order and use the first one that works",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Authenticate from inside an Azure DevOps pipeline run",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Reuse tokens cached by other Microsoft applications on this machine",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Authenticate as whoever is signed in to my code editor",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Exchange an incoming user token for a token to call a downstream API",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Federated identity for pods running in Kubernetes",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Pick up service principal settings from environment variables",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Sign in using the azd command line tool",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Authenticate with my Connect-AzAccount login",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Sign in with a username and password without multifactor",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Redeem an authorization code I already received from Entra ID",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Authenticate a service principal with a signed JWT from my own callback",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Persist the token cache to disk between runs",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Save the signed-in account details as a string and restore them later",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Constants for sovereign cloud and government authority endpoints",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Exception raised when interactive sign-in is required but prompting is disabled",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Error meaning a credential could not even try because required state is missing",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Is the shared token cache supported on this operating system?",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Force the user to complete an interactive sign-in challenge again",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Which credential handles most authentication scenarios without configuration?",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Take a read-only point-in-time copy of a blob",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Make an append blob read-only so nothing more can be added",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Attach key value tags to a blob so I can search for it later",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Run SQL-like expressions against the contents of a blob",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "How do I check whether a blob is there before reading it?",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Stop a copy operation that is still running",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Move a blob to the cool or archive access tier",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Place a legal hold on a blob",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Stop a blob from being changed or deleted for a retention period",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Change the size of a page blob",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Add data to the end of an append blob",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Assemble a block blob from block IDs I staged earlier",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Which blocks make up this block blob?",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Remove a single blob from storage",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Delete many blobs in one batched request",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Change the content type and cache control of a blob",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Attach custom name-value pairs to a blob",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "How can I see a blob's size and last modified time without downloading it?",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Stage a block whose content is read from another URL",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Create a block blob whose content is pulled from a source URL",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Which page ranges changed since the previous snapshot",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Take an exclusive lock on a blob so others cannot modify it",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Forcibly end an active lease",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Extend an existing lease so it does not expire",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Give up a lease that I currently hold",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Make a new container in the storage account",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Enumerate every container in the account",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Find blobs by tag across all containers",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Bring back a container that was soft deleted",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Configure analytics logging and metrics for the blob service",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Check geo-replication status of the secondary location",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Get a client scoped to one container from the account client",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Get a client for a particular blob, even if it does not exist yet",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Can anonymous users read this container?",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Define a stored access policy for shared access signatures on a container",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Attach metadata to a container",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "List only the names of blobs in a container",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Browse blobs like a folder hierarchy using a delimiter",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Does this container exist?",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Retry policy where the wait grows exponentially",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Retry policy with a fixed pause between attempts",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "How long should I sleep before the next retry attempt?",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Allow web pages from another domain to call the storage service",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Serve a static website directly from the storage account",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Encrypt blob data with a key that I supply on each request",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Default encryption scope applied to all writes in a container",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Permissions that can be granted in a container shared access signature",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Permissions that can be granted in a shared access signature for one blob",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Which resource types an account-level shared access signature can reach",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Describe CSV delimiters for the input of a blob query",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Describe line-delimited JSON for blob query output",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Iterate over a download one chunk at a time",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Read the entire downloaded content into memory",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Write the downloaded content into an open file handle",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Rule describing how long deleted data is kept",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Performance tiers available for premium page blobs",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "How urgently an archived blob should be rehydrated",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Public read access level options for a container",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Policy specifying start time, expiry time and permissions",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk",
-            "live"
-          ],
-          "exact": false
-        },
-        {
-          "query": "How do I find out the SKU and account kind of my storage account?",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Write a range of 512-byte pages to a page blob",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Update the sequence number of a page blob",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Status and progress information about a blob copy",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
-        },
-        {
-          "query": "Whether a blob is currently leased and for how long",
-          "gold": [
-            "sdk"
-          ],
-          "selected": [
-            "sdk"
-          ],
-          "exact": true
         },
         {
           "query": "Release the sockets held open by a client",
@@ -7030,92 +4851,2270 @@
           ],
           "exact": true
         }
+      ],
+      "finetuned": [
+        {
+          "query": "Authenticate using a managed identity",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Download a blob into a stream",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Enumerate blobs in a container",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Upload bytes from a file",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Restore a soft-deleted blob",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Issue a user delegation key",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Stage a block before committing it",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Sign in using Azure CLI credentials",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Authenticate through an interactive browser",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Rotate the lease identifier",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Read container metadata and properties",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Copy data from a source URL",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "What is the latest Azure storage pricing?",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Which regions support zone redundancy today?",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Look up the service limits on Microsoft Learn",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live",
+            "sdk"
+          ],
+          "exact": false
+        },
+        {
+          "query": "Has Entra authentication guidance changed this week?",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Are there new features in the November release?",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Check current redundancy options",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Compare my installed identity client with the latest guidance",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [
+            "synthesis"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Find the Python upload method and its current service limits",
+          "gold": [
+            "sdk",
+            "live"
+          ],
+          "selected": [
+            "live",
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Show the local retry settings alongside release notes",
+          "gold": [
+            "sdk",
+            "live"
+          ],
+          "selected": [
+            "live",
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Compare DefaultAzureCredential with the newest authentication guidance",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [
+            "synthesis"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Compare BlobClient.upload_blob in my environment with today's limits",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [
+            "synthesis"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Check SDK lease duration against Microsoft Learn",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": false
+        },
+        {
+          "query": "hello",
+          "gold": [],
+          "selected": [],
+          "exact": true
+        },
+        {
+          "query": "Thanks!",
+          "gold": [],
+          "selected": [],
+          "exact": true
+        },
+        {
+          "query": "Good morning",
+          "gold": [],
+          "selected": [],
+          "exact": true
+        },
+        {
+          "query": "thank you",
+          "gold": [],
+          "selected": [],
+          "exact": true
+        },
+        {
+          "query": "What is the current price of hot versus cool blob storage?",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Which Azure regions offer availability zones for storage accounts right now?",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "How does geo-redundant storage replication work?",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "What are the scalability targets for a single storage account?",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Has the Azure Blob Storage SLA changed recently?",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "What is new in Azure Storage this month?",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Explain the difference between LRS, ZRS and GRS",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "How do I configure a private endpoint for a storage account?",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "What is the maximum size of a block blob today?",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Is Azure Data Lake Storage Gen1 retired?",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "What are Microsoft's recommended practices for securing a storage account?",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Walk me through the quickstart for Azure Blob Storage",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": false
+        },
+        {
+          "query": "Which Entra roles grant read access to blob data?",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "What are the current limits on the number of containers per account?",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Are there breaking changes announced for Azure Identity?",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "How much does the archive tier cost per gigabyte today?",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "What does Microsoft say about soft delete retention periods?",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Tell me about the latest Azure Storage features for data protection",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "What is the recommended way to migrate data into Blob Storage?",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Does Azure Storage support customer-managed keys in all regions?",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Learn page about lifecycle management policies",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Which authentication method does Microsoft recommend for production apps?",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "What is the throughput limit for premium block blob accounts?",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Summarize the newest guidance on shared access signatures",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "When does support for TLS 1.0 end for Azure Storage?",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "What is the current status of Azure Storage static website hosting limits?",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Are managed identities available for Azure Pipelines service connections today?",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "What are the supported Azure CLI commands for creating a container?",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "How is Azure Storage billed for transactions?",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Release notes for the Azure Storage service this quarter",
+          "gold": [
+            "live"
+          ],
+          "selected": [
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Show the method that sets a blob's access tier and the documented tier minimum retention days",
+          "gold": [
+            "sdk",
+            "live"
+          ],
+          "selected": [
+            "sdk",
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Which class lists containers in the SDK, and what are the current limits on listing results?",
+          "gold": [
+            "sdk",
+            "live"
+          ],
+          "selected": [
+            "live",
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Find the credential for managed identity in my installed package and the latest guidance for using it in containers",
+          "gold": [
+            "sdk",
+            "live"
+          ],
+          "selected": [
+            "sdk",
+            "live"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Give me the Python call to create a snapshot and Microsoft's pricing notes on snapshots",
+          "gold": [
+            "sdk",
+            "live"
+          ],
+          "selected": [
+            "live",
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "What does the installed SDK offer for retries, and what do the docs recommend for backoff?",
+          "gold": [
+            "sdk",
+            "live"
+          ],
+          "selected": [
+            "live",
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Show the SAS permission classes in my SDK and the current docs on SAS expiry best practice",
+          "gold": [
+            "sdk",
+            "live"
+          ],
+          "selected": [
+            "live",
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "List the lease methods in the SDK and the documented lease duration limits",
+          "gold": [
+            "sdk",
+            "live"
+          ],
+          "selected": [
+            "live",
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Find the Python way to enable soft delete restore and the current retention policy limits",
+          "gold": [
+            "sdk",
+            "live"
+          ],
+          "selected": [
+            "live",
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Which SDK method uploads in blocks, and what block size limits are documented now?",
+          "gold": [
+            "sdk",
+            "live"
+          ],
+          "selected": [
+            "live",
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Show the credential class for workload identity and the newest Kubernetes setup docs",
+          "gold": [
+            "sdk",
+            "live"
+          ],
+          "selected": [
+            "live",
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Name the SDK method for immutability policies and the latest compliance documentation",
+          "gold": [
+            "sdk",
+            "live"
+          ],
+          "selected": [
+            "live",
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Which Python class handles customer-provided keys and what does Microsoft currently say about them?",
+          "gold": [
+            "sdk",
+            "live"
+          ],
+          "selected": [
+            "live",
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "What Python method deletes many blobs and what are the current batch size limits?",
+          "gold": [
+            "sdk",
+            "live"
+          ],
+          "selected": [
+            "live",
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Give me the SDK call for tagging blobs along with the current tag limits",
+          "gold": [
+            "sdk",
+            "live"
+          ],
+          "selected": [
+            "live",
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Which installed credential uses the Azure CLI, and what is the latest guidance on developer sign-in?",
+          "gold": [
+            "sdk",
+            "live"
+          ],
+          "selected": [
+            "live",
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Show how the SDK sets CORS rules and what the documentation recommends today",
+          "gold": [
+            "sdk",
+            "live"
+          ],
+          "selected": [
+            "live",
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "List the SDK functions for page blobs and the newest page blob size limits",
+          "gold": [
+            "sdk",
+            "live"
+          ],
+          "selected": [
+            "live",
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "What is the method to query blob contents in the SDK and the latest quick query documentation?",
+          "gold": [
+            "sdk",
+            "live"
+          ],
+          "selected": [
+            "live",
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Which SDK class represents a container access policy, and what does current guidance say about public access?",
+          "gold": [
+            "sdk",
+            "live"
+          ],
+          "selected": [
+            "live",
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Show the method for the user delegation key and the docs on how long it stays valid now",
+          "gold": [
+            "sdk",
+            "live"
+          ],
+          "selected": [
+            "live",
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Compare BlobClient.upload_blob in my installed SDK with what Microsoft documents today",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [
+            "synthesis"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Does my installed version of ManagedIdentityCredential match the current documentation?",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [
+            "synthesis"
+          ],
+          "exact": true
+        },
+        {
+          "query": "How does the SDK's ContainerClient.list_blobs differ from the latest guidance on listing blobs?",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [
+            "synthesis"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Compare the installed ChainedTokenCredential behaviour with the newest authentication docs",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [
+            "synthesis"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Is my installed AzureCliCredential consistent with Microsoft's current recommendations?",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [
+            "synthesis"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Contrast the SDK's lease API with the latest documented lease behaviour",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [
+            "synthesis"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Check whether BlobClient.set_immutability_policy in my environment agrees with the current docs",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [
+            "synthesis"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Compare what the installed DefaultAzureCredential tries with what the docs say it tries now",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [
+            "synthesis"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Are there differences between the SDK's retry policies and the guidance Microsoft publishes today?",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [
+            "synthesis"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Compare the signature of BlobServiceClient.get_user_delegation_key here against the latest reference",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [
+            "synthesis"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Does the installed ContainerClient.walk_blobs behave the way the current documentation describes?",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [
+            "synthesis"
+          ],
+          "exact": true
+        },
+        {
+          "query": "How does my local WorkloadIdentityCredential compare with the newest workload identity guidance?",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [
+            "synthesis"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Compare ExponentialRetry in the installed package to Microsoft's current retry recommendations",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [
+            "synthesis"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Does BlobClient.query_blob in my SDK match the latest quick query documentation?",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [
+            "synthesis"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Contrast the installed SAS permission classes with the current shared access signature docs",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [
+            "synthesis"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Check the installed OnBehalfOfCredential against what Microsoft Learn says now",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [],
+          "exact": false
+        },
+        {
+          "query": "Is BlobClient.start_copy_from_url in my version aligned with today's documented copy limits?",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [
+            "synthesis"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Compare the SDK's undelete_blob with the latest soft delete guidance",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [
+            "synthesis"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Compare my installed TokenCachePersistenceOptions against current docs",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [
+            "synthesis"
+          ],
+          "exact": true
+        },
+        {
+          "query": "How well does the SDK's get_blob_tags match the newest documentation?",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [
+            "synthesis"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Verify the installed BlobLeaseClient against Microsoft's latest lease documentation",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [
+            "synthesis"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Compare what the installed CertificateCredential accepts to what Learn currently documents",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [
+            "synthesis"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Does my version of BlobServiceClient.set_service_properties line up with the current service docs?",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [
+            "synthesis"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Compare the SDK documentation for set_standard_blob_tier with today's tiering guidance",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [
+            "synthesis"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Check whether InteractiveBrowserCredential in my environment differs from the latest sign-in guidance",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [
+            "synthesis"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Compare the installed StorageStreamDownloader with the latest download documentation",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [
+            "synthesis"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Is the SDK's find_blobs_by_tags consistent with the documented tag query syntax today?",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [
+            "synthesis"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Compare my SDK's CorsRule class with Microsoft's current CORS documentation",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [
+            "synthesis"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Contrast the SDK's BlobClient.create_snapshot with the latest snapshot guidance",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [
+            "synthesis"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Compare the installed EnvironmentCredential with the newest environment variable documentation",
+          "gold": [
+            "synthesis"
+          ],
+          "selected": [
+            "synthesis"
+          ],
+          "exact": true
+        },
+        {
+          "query": "hi there",
+          "gold": [],
+          "selected": [],
+          "exact": true
+        },
+        {
+          "query": "Thanks a lot!",
+          "gold": [],
+          "selected": [],
+          "exact": true
+        },
+        {
+          "query": "ok great",
+          "gold": [],
+          "selected": [],
+          "exact": true
+        },
+        {
+          "query": "good evening",
+          "gold": [],
+          "selected": [],
+          "exact": true
+        },
+        {
+          "query": "bye",
+          "gold": [],
+          "selected": [],
+          "exact": true
+        },
+        {
+          "query": "cool, thank you",
+          "gold": [],
+          "selected": [],
+          "exact": true
+        },
+        {
+          "query": "hey",
+          "gold": [],
+          "selected": [],
+          "exact": true
+        },
+        {
+          "query": "thanks, that helps",
+          "gold": [],
+          "selected": [],
+          "exact": true
+        },
+        {
+          "query": "Good afternoon",
+          "gold": [],
+          "selected": [],
+          "exact": true
+        },
+        {
+          "query": "appreciate it",
+          "gold": [],
+          "selected": [],
+          "exact": true
+        },
+        {
+          "query": "great, thanks!",
+          "gold": [],
+          "selected": [],
+          "exact": true
+        },
+        {
+          "query": "hello again",
+          "gold": [],
+          "selected": [],
+          "exact": true
+        },
+        {
+          "query": "Sign in a user by showing them a code to enter on another device",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Authenticate as a service principal using a PEM certificate",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Use an application secret to authenticate my service",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Try several credentials in order and use the first one that works",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Authenticate from inside an Azure DevOps pipeline run",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Reuse tokens cached by other Microsoft applications on this machine",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Authenticate as whoever is signed in to my code editor",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Exchange an incoming user token for a token to call a downstream API",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Federated identity for pods running in Kubernetes",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Pick up service principal settings from environment variables",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Sign in using the azd command line tool",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Authenticate with my Connect-AzAccount login",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Sign in with a username and password without multifactor",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Redeem an authorization code I already received from Entra ID",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Authenticate a service principal with a signed JWT from my own callback",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Persist the token cache to disk between runs",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Save the signed-in account details as a string and restore them later",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Constants for sovereign cloud and government authority endpoints",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Exception raised when interactive sign-in is required but prompting is disabled",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Error meaning a credential could not even try because required state is missing",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Is the shared token cache supported on this operating system?",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Force the user to complete an interactive sign-in challenge again",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Which credential handles most authentication scenarios without configuration?",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Take a read-only point-in-time copy of a blob",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Make an append blob read-only so nothing more can be added",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Attach key value tags to a blob so I can search for it later",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Run SQL-like expressions against the contents of a blob",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "How do I check whether a blob is there before reading it?",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Stop a copy operation that is still running",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Move a blob to the cool or archive access tier",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Place a legal hold on a blob",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Stop a blob from being changed or deleted for a retention period",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Change the size of a page blob",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Add data to the end of an append blob",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Assemble a block blob from block IDs I staged earlier",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Which blocks make up this block blob?",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Remove a single blob from storage",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Delete many blobs in one batched request",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Change the content type and cache control of a blob",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Attach custom name-value pairs to a blob",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "How can I see a blob's size and last modified time without downloading it?",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Stage a block whose content is read from another URL",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Create a block blob whose content is pulled from a source URL",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Which page ranges changed since the previous snapshot",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Take an exclusive lock on a blob so others cannot modify it",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Forcibly end an active lease",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Extend an existing lease so it does not expire",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Give up a lease that I currently hold",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Make a new container in the storage account",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Enumerate every container in the account",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Find blobs by tag across all containers",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Bring back a container that was soft deleted",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Configure analytics logging and metrics for the blob service",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Check geo-replication status of the secondary location",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Get a client scoped to one container from the account client",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Get a client for a particular blob, even if it does not exist yet",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Can anonymous users read this container?",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Define a stored access policy for shared access signatures on a container",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Attach metadata to a container",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "List only the names of blobs in a container",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Browse blobs like a folder hierarchy using a delimiter",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Does this container exist?",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Retry policy where the wait grows exponentially",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Retry policy with a fixed pause between attempts",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "How long should I sleep before the next retry attempt?",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Allow web pages from another domain to call the storage service",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Serve a static website directly from the storage account",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Encrypt blob data with a key that I supply on each request",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Default encryption scope applied to all writes in a container",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Permissions that can be granted in a container shared access signature",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Permissions that can be granted in a shared access signature for one blob",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Which resource types an account-level shared access signature can reach",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Describe CSV delimiters for the input of a blob query",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Describe line-delimited JSON for blob query output",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Iterate over a download one chunk at a time",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Read the entire downloaded content into memory",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Write the downloaded content into an open file handle",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Rule describing how long deleted data is kept",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Performance tiers available for premium page blobs",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "How urgently an archived blob should be rehydrated",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Public read access level options for a container",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Policy specifying start time, expiry time and permissions",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk",
+            "live"
+          ],
+          "exact": false
+        },
+        {
+          "query": "How do I find out the SKU and account kind of my storage account?",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Write a range of 512-byte pages to a page blob",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Update the sequence number of a page blob",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Status and progress information about a blob copy",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Whether a blob is currently leased and for how long",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Release the sockets held open by a client",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Exception describing which blobs failed in a partially successful batch",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Rules that replicate a blob to another account",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Blob entry returned by a tag-based search",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Virtual directory returned when listing with a delimiter",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "Which location, primary or secondary, requests are sent to",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "create_append_blob",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "create_page_blob maximum size",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "walk_blobs name_starts_with delimiter",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "set_legal_hold",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "undelete_container retention days",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "BlobLeaseClient proposed lease id",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "ManagedIdentityCredential client_id user-assigned",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "InteractiveBrowserCredential redirect uri",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "stage_block block_id length",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "get_blob_tags version snapshot",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "BlobQueryReader records",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "ContainerClient list_blobs include metadata",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "delete_immutability_policy",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "set_premium_page_blob_tier",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        },
+        {
+          "query": "get_service_properties analytics",
+          "gold": [
+            "sdk"
+          ],
+          "selected": [
+            "sdk"
+          ],
+          "exact": true
+        }
       ]
-    },
-    "llm": {
-      "frozen_28": {
-        "n": 28,
-        "exact": 0.893,
-        "correct": 25,
-        "macro": 0.883,
-        "per_class": {
-          "sdk": 0.917,
-          "live": 1.0,
-          "synthesis": 0.5,
-          "both": 1.0,
-          "none": 1.0
-        },
-        "route_equiv_correct": 27,
-        "mean_experts_selected": 1.0,
-        "mean_experts_executed": 1.14
-      },
-      "expanded_train": {
-        "n": 120,
-        "exact": 0.792,
-        "correct": 95,
-        "macro": 0.867,
-        "per_class": {
-          "live": 0.944,
-          "both": 1.0,
-          "synthesis": 0.667,
-          "none": 1.0,
-          "sdk": 0.723
-        },
-        "route_equiv_correct": 101,
-        "mean_experts_selected": 1.16,
-        "mean_experts_executed": 1.36
-      },
-      "expanded_val": {
-        "n": 41,
-        "exact": 0.878,
-        "correct": 36,
-        "macro": 0.906,
-        "per_class": {
-          "live": 0.833,
-          "both": 1.0,
-          "synthesis": 0.833,
-          "none": 1.0,
-          "sdk": 0.864
-        },
-        "route_equiv_correct": 37,
-        "mean_experts_selected": 1.07,
-        "mean_experts_executed": 1.32
-      },
-      "expanded_test": {
-        "n": 39,
-        "exact": 0.692,
-        "correct": 27,
-        "macro": 0.767,
-        "per_class": {
-          "live": 1.0,
-          "both": 1.0,
-          "synthesis": 0.167,
-          "none": 1.0,
-          "sdk": 0.667
-        },
-        "route_equiv_correct": 32,
-        "mean_experts_selected": 1.23,
-        "mean_experts_executed": 1.28
-      },
-      "all": {
-        "n": 228,
-        "exact": 0.803,
-        "correct": 183,
-        "macro": 0.858,
-        "per_class": {
-          "sdk": 0.758,
-          "live": 0.944,
-          "synthesis": 0.588,
-          "both": 1.0,
-          "none": 1.0
-        },
-        "route_equiv_correct": 197,
-        "mean_experts_selected": 1.14,
-        "mean_experts_executed": 1.31
-      }
-    },
-    "llm_carried_over": true,
-    "llm_model": "qwen3:latest"
+    }
   },
   "retrieval": {
     "frozen_12": {
@@ -7378,19 +7377,19 @@
   "latency_ms": {
     "bm25": {
       "mean": 2.0,
-      "p95": 2.7
+      "p95": 2.8
     },
     "dense": {
-      "mean": 9.6,
-      "p95": 11.0
+      "mean": 10.1,
+      "p95": 11.6
     },
     "hybrid": {
-      "mean": 9.3,
-      "p95": 10.5
+      "mean": 9.7,
+      "p95": 11.6
     },
     "hybrid_rerank": {
-      "mean": 68.4,
-      "p95": 70.9
+      "mean": 69.2,
+      "p95": 72.0
     }
   },
   "models": {

@@ -1,51 +1,78 @@
-import uuid
 import asyncio
+import hmac
+import logging
+import uuid
 from contextlib import asynccontextmanager
-from .catalog import Catalog
-from .learn import Learn
-from fastapi import FastAPI
-from .cache import RouteCache
-from .models import SearchRequest, SearchResponse
+from typing import Literal
+
+from fastapi import FastAPI, Header, HTTPException
+from pydantic import BaseModel
+from redis import Redis
+from redis.asyncio import Redis as AsyncRedis
+
 from .agents.experts import LiveDocsExpert, SDKExpert, SynthesisExpert
 from .agents.gating import Gate
 from .agents.llm import OllamaLLM
 from .agents.orchestrator import Orchestrator
 from .agents.types import AskRequest, AskResponse
+from .cache import RouteCache
+from .caching import AsyncCache, Stats, SyncCache
+from .catalog import Catalog
 from .config import settings
+from .learn import Learn
+from .models import SearchRequest, SearchResponse
 from .retrieval import HybridRetriever
 from .routing import AzureRouter, cache_key
-from .services import McpRegistry, PermissionChecker, RagService
+from .services import PermissionChecker
+from .tracing import TraceStore
 from .workflow import build_workflow
 
+log = logging.getLogger("atlas")
+cache_stats = Stats()
+_timeouts = dict(socket_connect_timeout=.3, socket_timeout=.3)  # a slow Redis must never slow a request: fail open instead
+retrieval_cache = SyncCache(Redis.from_url(settings.redis_url, **_timeouts) if settings.redis_url else None, settings.cache_namespace, cache_stats)
+gate_cache = AsyncCache(AsyncRedis.from_url(settings.redis_url, **_timeouts) if settings.redis_url else None, settings.cache_namespace, cache_stats)
+traces = TraceStore(path=settings.trace_file)
+
 catalog = Catalog()
-retriever = HybridRetriever(catalog)
+retriever = HybridRetriever(catalog, cache=retrieval_cache)
 learn = Learn()
 llm = OllamaLLM()
 orchestrator = Orchestrator(
-    Gate.from_settings(llm),
+    Gate.from_settings(llm, cache=gate_cache),
     {"sdk": SDKExpert(llm, retriever, use_llm=settings.agents_use_llm),
      "live": LiveDocsExpert(llm, learn, use_llm=settings.agents_use_llm),
      "synthesis": SynthesisExpert(llm, use_llm=settings.agents_use_llm)},
     retriever)
 
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.entries = await asyncio.to_thread(catalog.build)
     app.state.retrieval = await asyncio.to_thread(retriever.build)
+    app.state.gate_cache_purged = await orchestrator.gate.purge_stale_cache()
     yield
     retriever.close()
     if route_cache.redis:
         await route_cache.redis.aclose()
+    if gate_cache.client:
+        await gate_cache.client.aclose()
 
-app = FastAPI(title="Adaptive Retrieval Router", version="0.2.0", lifespan=lifespan)
+
+app = FastAPI(title="Adaptive Retrieval Router", version="0.4.0", lifespan=lifespan)
 workflow = build_workflow(AzureRouter(), retriever, learn, PermissionChecker())
 route_cache = RouteCache()
 
 
+def _gate_name() -> str:
+    return "finetuned" if orchestrator.gate.scorer else "llm" if orchestrator.gate.use_llm else "heuristic"
+
+
 @app.get("/health")
-async def health(): return {"status": "ok", "indexed_entries": app.state.entries, "retrieval": {"strategy": retriever.strategy, **app.state.retrieval},
-            "agents": {"llm": llm.model if settings.agents_use_llm else None,
-                       "gate": "finetuned" if orchestrator.gate.scorer else "llm" if orchestrator.gate.use_llm else "heuristic"}}
+async def health():
+    return {"status": "ok", "indexed_entries": app.state.entries, "retrieval": {"strategy": retriever.strategy, **app.state.retrieval},
+            "agents": {"llm": llm.model if settings.agents_use_llm else None, "gate": _gate_name()},
+            "cache": {"enabled": retrieval_cache.enabled}}
 
 
 @app.post("/v1/search", response_model=SearchResponse)
@@ -57,7 +84,8 @@ async def search(request: SearchRequest):
         inputs["decision"] = cached.model_copy(update={"query": request.query})
     state = await workflow.ainvoke(inputs)
     decision = state["decision"]
-    if not cached: await route_cache.set(key, decision)
+    if not cached:
+        await route_cache.set(key, decision)
     return SearchResponse(request_id=str(uuid.uuid4()), decision=decision,
                           cache_hit=cached is not None, warnings=state["warnings"], retrieval_confidence=state["retrieval_confidence"], results=state["results"])
 
@@ -65,4 +93,42 @@ async def search(request: SearchRequest):
 @app.post("/v1/ask", response_model=AskResponse)
 async def ask(request: AskRequest):
     """Gate -> activated experts -> judge. Always answers: expert failures degrade the response instead of failing it."""
-    return await orchestrator.ask(request.query, request.user_id)
+    response = await orchestrator.ask(request.query, request.user_id)
+    traces.record(response, request.query)
+    return response
+
+
+@app.get("/v1/traces")
+async def recent_traces(limit: int = 50):
+    return traces.recent(max(1, min(limit, 500)))
+
+
+@app.get("/v1/traces/{request_id}")
+async def one_trace(request_id: str):
+    trace = traces.get(request_id)
+    if trace is None:
+        raise HTTPException(404, "trace not found (the buffer keeps the most recent 500)")
+    return trace
+
+
+@app.get("/v1/metrics")
+async def metrics():
+    return {"traces": traces.summary(), "cache": cache_stats.as_dict(), "gate": _gate_name(),
+            "retrieval_index": retriever.index_id, "cache_enabled": retrieval_cache.enabled}
+
+
+class Invalidate(BaseModel):
+    scope: Literal["retrieval", "gate", "all"]
+
+
+@app.post("/v1/cache/invalidate")
+async def invalidate_cache(body: Invalidate, x_admin_token: str = Header(default="")):
+    """Explicit invalidation. Disabled unless ADMIN_TOKEN is configured; there is no other authentication in this service."""
+    if not settings.admin_token or not hmac.compare_digest(x_admin_token, settings.admin_token):
+        raise HTTPException(403, "cache invalidation is disabled or the admin token is wrong")
+    removed = {}
+    if body.scope in ("retrieval", "all"):
+        removed["retrieval"] = await asyncio.to_thread(retrieval_cache.invalidate, "ret")
+    if body.scope in ("gate", "all"):
+        removed["gate"] = await gate_cache.invalidate("gate")
+    return {"removed": removed}

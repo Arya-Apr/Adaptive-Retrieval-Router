@@ -59,6 +59,7 @@ class GateDecision(BaseModel):
     latency_ms: float = 0.0
     usage: Usage = Field(default_factory=Usage)
     warnings: list[str] = Field(default_factory=list)
+    cached: bool = False
 
 
 class AskRequest(BaseModel):
@@ -77,3 +78,4 @@ class AskResponse(BaseModel):
     warnings: list[str] = Field(default_factory=list)
     degraded: bool = False
     latency_ms: float = 0.0
+    timings_ms: dict[str, float] = Field(default_factory=dict)  # wall time per stage: gate, experts, synthesis, judge

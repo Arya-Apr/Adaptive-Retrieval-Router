@@ -21,6 +21,7 @@ class State(TypedDict, total=False):
     user_id: str
     gate: GateDecision
     outputs: list[ExpertOutput]
+    timings: dict[str, float]
 
 
 class Orchestrator:
@@ -51,15 +52,21 @@ class Orchestrator:
                                 warnings=[f"{name} expert failed ({type(exc).__name__})"])
 
     async def _gate(self, state: State):
-        return {"gate": await self.gate.decide(state["query"])}
+        started = time.perf_counter()
+        decision = await self.gate.decide(state["query"])
+        return {"gate": decision, "timings": {"gate": round((time.perf_counter() - started) * 1000, 1)}}
 
     async def _first_stage(self, state: State):
+        started = time.perf_counter()
         names = [e for e in state["gate"].executed if e in ("sdk", "live")]
-        return {"outputs": list(await asyncio.gather(*(self._safe(n, state["query"]) for n in names)))}
+        outputs = list(await asyncio.gather(*(self._safe(n, state["query"]) for n in names)))
+        return {"outputs": outputs, "timings": {**state["timings"], "experts": round((time.perf_counter() - started) * 1000, 1)}}
 
     async def _synthesize(self, state: State):
+        started = time.perf_counter()
         upstream = {o.expert: o for o in state["outputs"]}
-        return {"outputs": state["outputs"] + [await self._safe("synthesis", state["query"], upstream)]}
+        out = await self._safe("synthesis", state["query"], upstream)
+        return {"outputs": state["outputs"] + [out], "timings": {**state["timings"], "synthesis": round((time.perf_counter() - started) * 1000, 1)}}
 
     async def _fallback(self, query: str) -> tuple[str, list[Citation], list[str]]:
         """Last resort when no expert produced an answer: the best raw retrieval results, clearly labelled."""
@@ -78,9 +85,12 @@ class Orchestrator:
         state = await self.graph.ainvoke({"query": query, "user_id": user_id})
         gate, outputs = state["gate"], state.get("outputs", [])
         warnings = list(gate.warnings)
+        timings = dict(state.get("timings", {}))
         if not gate.executed:
+            total = round((time.perf_counter() - started) * 1000, 1)
             return AskResponse(request_id=str(uuid.uuid4()), query=query, gate=gate, experts=[], answer=GREETING, confidence=1.0,
-                               citations=[], warnings=warnings, latency_ms=round((time.perf_counter() - started) * 1000, 1))
+                               citations=[], warnings=warnings, latency_ms=total, timings_ms={**timings, "total": total})
+        judge_started = time.perf_counter()
         judged = judge(outputs, gate.executed)
         warnings += [w for w in judged.warnings if w not in warnings]
         answer, confidence, citations, degraded = judged.answer, judged.confidence, judged.citations, False
@@ -89,6 +99,8 @@ class Orchestrator:
             warnings += extra
             confidence, degraded = 0.0, True
         degraded = degraded or any(o.status != "ok" for o in outputs) or bool(gate.warnings)
+        timings["judge"] = round((time.perf_counter() - judge_started) * 1000, 1)
+        total = round((time.perf_counter() - started) * 1000, 1)
         return AskResponse(request_id=str(uuid.uuid4()), query=query, gate=gate, experts=outputs, answer=answer,
                            confidence=confidence, citations=citations, warnings=warnings, degraded=degraded,
-                           latency_ms=round((time.perf_counter() - started) * 1000, 1))
+                           latency_ms=total, timings_ms={**timings, "total": total})

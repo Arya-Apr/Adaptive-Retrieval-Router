@@ -18,7 +18,8 @@ from ..models import SearchResult
 from .embedder import Embedder
 from .fusion import rrf
 from .reranker import Reranker
-from .vector_store import Doc, VectorStore
+from .vector_store import Doc, VectorStore, fingerprint
+from ..caching import SyncCache, query_hash
 
 log = logging.getLogger(__name__)
 STRATEGIES = ("bm25", "dense", "hybrid", "hybrid_rerank")
@@ -31,6 +32,7 @@ class Retrieval:
     effective: str  # the strategy that actually produced the ranking (differs when degraded)
     timings_ms: dict[str, float] = field(default_factory=dict)
     degraded: list[str] = field(default_factory=list)
+    cached: bool = False
 
 
 class HybridRetriever:
@@ -38,7 +40,7 @@ class HybridRetriever:
 
     def __init__(self, catalog: Catalog, *, embedder: Embedder | None = None, store: VectorStore | None = None,
                  reranker: Reranker | None = None, strategy: str | None = None, pool: int | None = None,
-                 top_k: int | None = None, rrf_k: int = 60):
+                 top_k: int | None = None, rrf_k: int = 60, cache: SyncCache | None = None):
         self.catalog = catalog
         self.embedder = embedder or Embedder(settings.embedding_model)
         self.reranker = reranker or Reranker(settings.reranker_model)
@@ -50,6 +52,8 @@ class HybridRetriever:
         self.docs: dict[str, Doc] = {}
         self.dense_ready = False
         self.build_error: str | None = None
+        self.cache = cache
+        self.index_id = ""  # content hash of (embedding model + corpus): the cache-invalidation identity
 
     @property
     def store(self) -> VectorStore:
@@ -63,6 +67,9 @@ class HybridRetriever:
         retriever stays usable as BM25-only and records why."""
         self.docs = {url: Doc(url, sym, body, pkg, rel, nt) for sym, body, url, pkg, rel, nt in self.catalog.documents()}
         info = {"documents": len(self.docs), "dense_ready": False}
+        self.index_id = fingerprint(self.embedder.model_name, list(self.docs.values()))[:16]
+        if self.cache and self.cache.enabled:  # entries cached under any other index identity are unreachable; reclaim them
+            info["cache_purged"] = self.cache.invalidate("ret", keep_prefix=self.cache.key("ret", self.index_id))
         try:
             t = time.perf_counter()
             name, rebuilt = self.store.ensure_index(self.embedder.model_name, list(self.docs.values()), self.embedder.embed_documents)
@@ -85,10 +92,25 @@ class HybridRetriever:
         return [h.document_id for h in self.catalog.lookup(query, limit)]
 
     def retrieve(self, query: str, strategy: str | None = None, k: int | None = None) -> Retrieval:
+        """Read-through cache around `_retrieve`. Degraded answers are never cached."""
         strategy = strategy or self.strategy
         if strategy not in STRATEGIES:
             raise ValueError(f"unknown retrieval strategy {strategy!r}; expected one of {STRATEGIES}")
         k = k or self.top_k
+        if not (self.cache and self.cache.enabled and self.index_id):
+            return self._retrieve(query, strategy, k)
+        key = self.cache.key("ret", self.index_id, self.reranker.model_name, strategy, str(k), str(self.pool), str(self.rrf_k), query_hash(query))
+        started = time.perf_counter()
+        hit = self.cache.get("retrieval", key)
+        if hit:
+            ms = round((time.perf_counter() - started) * 1000, 2)
+            return Retrieval([SearchResult(**h) for h in hit["hits"]], strategy, hit["effective"], {"cache": ms, "total": ms}, [], True)
+        out = self._retrieve(query, strategy, k)
+        if not out.degraded:
+            self.cache.set("retrieval", key, {"hits": [h.model_dump() for h in out.hits], "effective": out.effective}, settings.cache_retrieval_ttl_s)
+        return out
+
+    def _retrieve(self, query: str, strategy: str, k: int) -> Retrieval:
         out = Retrieval([], strategy, strategy)
         t = out.timings_ms
         extras: dict[str, dict] = {}

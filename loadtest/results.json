@@ -1,0 +1,160 @@
+{
+ "server": {
+  "agents": {
+   "llm": "qwen3:latest",
+   "gate": "finetuned"
+  },
+  "cache": {
+   "enabled": true
+  }
+ },
+ "scenarios": {
+  "ask-cold-c1": {
+   "requests": 8,
+   "concurrency": 1,
+   "errors": 0,
+   "error_samples": [],
+   "wall_s": 80.1,
+   "throughput_rps": 0.1,
+   "p50_ms": 7330.1,
+   "p95_ms": 24578.7,
+   "p99_ms": 24578.7,
+   "mean_ms": 10008.5,
+   "cache": {
+    "gate": {
+     "miss": 9,
+     "hit_rate": 0.0
+    },
+    "retrieval": {
+     "miss": 6,
+     "hit_rate": 0.0
+    }
+   }
+  },
+  "ask-cold-c4": {
+   "requests": 8,
+   "concurrency": 4,
+   "errors": 0,
+   "error_samples": [],
+   "wall_s": 45.8,
+   "throughput_rps": 0.17,
+   "p50_ms": 21304.1,
+   "p95_ms": 24540.3,
+   "p99_ms": 24540.3,
+   "mean_ms": 17738.3,
+   "cache": {
+    "gate": {
+     "miss": 17,
+     "hit_rate": 0.0
+    },
+    "retrieval": {
+     "miss": 13,
+     "hit_rate": 0.0
+    }
+   }
+  },
+  "ask-warm-c4": {
+   "requests": 16,
+   "concurrency": 4,
+   "errors": 0,
+   "error_samples": [],
+   "wall_s": 99.9,
+   "throughput_rps": 0.16,
+   "p50_ms": 22464.5,
+   "p95_ms": 36644.5,
+   "p99_ms": 36644.5,
+   "mean_ms": 22523.0,
+   "cache": {
+    "gate": {
+     "miss": 17,
+     "hit": 16,
+     "hit_rate": 0.485
+    },
+    "retrieval": {
+     "miss": 13,
+     "hit": 13,
+     "hit_rate": 0.5
+    }
+   }
+  },
+  "search-warm": {
+   "requests": 100,
+   "concurrency": 16,
+   "errors": 0,
+   "error_samples": [],
+   "wall_s": 11.6,
+   "throughput_rps": 8.59,
+   "p50_ms": 1502.7,
+   "p95_ms": 3742.4,
+   "p99_ms": 5164.9,
+   "mean_ms": 1659.4,
+   "cache": {
+    "gate": {
+     "miss": 17,
+     "hit": 16,
+     "hit_rate": 0.485
+    },
+    "retrieval": {
+     "miss": 27,
+     "hit": 76,
+     "hit_rate": 0.738
+    }
+   }
+  }
+ },
+ "traces": {
+  "requests": 33,
+  "degraded": 2,
+  "latency_ms": {
+   "total": {
+    "n": 33,
+    "p50": 18352.7,
+    "p95": 34507.7,
+    "mean": 17695.8
+   },
+   "gate": {
+    "n": 33,
+    "p50": 57.8,
+    "p95": 326.5,
+    "mean": 165.8
+   },
+   "experts": {
+    "n": 33,
+    "p50": 17013.9,
+    "p95": 26410.9,
+    "mean": 15638.6
+   },
+   "synthesis": {
+    "n": 10,
+    "p50": 7098.9,
+    "p95": 10402.8,
+    "mean": 6208.9
+   },
+   "judge": {
+    "n": 32,
+    "p50": 0.0,
+    "p95": 0.1,
+    "mean": 0.0
+   }
+  },
+  "gate_methods": {
+   "finetuned": 33
+  },
+  "gate_cache_hits": 16,
+  "expert_activations": {
+   "sdk": 26,
+   "live": 20,
+   "synthesis": 10
+  },
+  "mean_experts_executed": 1.7,
+  "llm_calls": 132,
+  "prompt_tokens": 71663,
+  "completion_tokens": 7652,
+  "llm_seconds": 596.8,
+  "cost_usd": 0.0,
+  "share_of_expert_time": {
+   "llm": 596788.2,
+   "tools": 59220.9
+  }
+ }
+}

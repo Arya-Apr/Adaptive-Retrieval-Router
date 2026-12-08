@@ -32,6 +32,15 @@ class FineTunedScorer:
     def available(adapter_dir: str | Path) -> bool:
         return (Path(adapter_dir) / "gate_config.json").exists()
 
+    def identity(self) -> str:
+        """Changes whenever the adapter's config or weights change (used in cache keys)."""
+        import hashlib
+        h = hashlib.sha256((self.adapter_dir / "gate_config.json").read_bytes())
+        for weights in sorted(self.adapter_dir.glob("adapter_model.*")):
+            st = weights.stat()
+            h.update(f"{weights.name}:{st.st_size}:{int(st.st_mtime)}".encode())
+        return h.hexdigest()[:12]
+
     def _load(self):
         if self._model is None:
             with self._lock:

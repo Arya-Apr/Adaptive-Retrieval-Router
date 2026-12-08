@@ -1,0 +1,19 @@
+name: regression-gate
+on: [push, pull_request]
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -e ".[dev]" torch --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
+      - run: pytest -q
+      # Retrieval metrics are deterministic and measured here (CPU). The Ollama and LoRA gates need a GPU and a model server, so
+      # --skip-llm carries their numbers over; check_regression reports those as SKIPPED (not passed) unless --strict is given.
+      - run: python evaluation/run.py --skip-llm
+      - run: python evaluation/check_regression.py

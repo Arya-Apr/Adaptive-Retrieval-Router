@@ -5,10 +5,12 @@ model's own estimates, not calibrated probabilities); Phase 3 replaces it with a
 `HeuristicGate` (the original regex router plus a comparison cue) is both the baseline and the fallback when the LLM is down.
 """
 import asyncio
+import hashlib
 import json
 import re
 import time
 
+from ..caching import AsyncCache, query_hash
 from ..config import settings
 from ..routing import AzureRouter
 from .llm import LLM, LLMUnavailable
@@ -81,14 +83,16 @@ class Gate:
     """Preference order: fine-tuned scorer -> prompted LLM -> heuristic. Each failure falls through to the next with a warning.
     `scorer` is anything with a synchronous `score(query) -> {expert: probability}` (see finetuned_gate.FineTunedScorer)."""
 
-    def __init__(self, llm: LLM | None = None, *, use_llm: bool = True, timeout: float | None = None, scorer=None):
+    def __init__(self, llm: LLM | None = None, *, use_llm: bool = True, timeout: float | None = None, scorer=None,
+                 cache: AsyncCache | None = None):
         self.llm, self.use_llm = llm, use_llm and llm is not None
         self.scorer = scorer
+        self.cache = cache
         self.timeout = timeout or settings.gate_timeout_s
         self.heuristic = HeuristicGate()
 
     @classmethod
-    def from_settings(cls, llm: LLM | None, backend: str | None = None) -> "Gate":
+    def from_settings(cls, llm: LLM | None, backend: str | None = None, cache: AsyncCache | None = None) -> "Gate":
         backend = backend or settings.gate_backend
         scorer = None
         if backend in ("auto", "finetuned"):
@@ -96,7 +100,26 @@ class Gate:
             if FineTunedScorer.available(settings.gate_adapter_path):
                 scorer = FineTunedScorer(settings.gate_adapter_path)
         use_llm = settings.agents_use_llm and backend in ("auto", "finetuned", "llm")
-        return cls(llm, use_llm=use_llm, scorer=scorer)
+        return cls(llm, use_llm=use_llm, scorer=scorer, cache=cache)
+
+    def identity(self) -> str:
+        """Hash of everything that determines this gate's scores: it is part of every cache key, so changing the adapter, the
+        prompted model or its prompt makes all previously cached decisions unreachable."""
+        if getattr(self, "_identity", None):
+            return self._identity
+        parts = []
+        if self.scorer is not None:
+            ident = getattr(self.scorer, "identity", None)
+            parts.append("ft=" + (ident() if ident else type(self.scorer).__name__))
+        if self.use_llm:
+            parts.append("llm=" + hashlib.sha256(f"{getattr(self.llm, 'model', type(self.llm).__name__)}|{GATE_SYSTEM}".encode()).hexdigest()[:12])
+        self._identity = hashlib.sha256("|".join(parts).encode()).hexdigest()[:16]
+        return self._identity
+
+    async def purge_stale_cache(self) -> int:
+        if self.cache and self.cache.enabled:
+            return await self.cache.invalidate("gate", keep_prefix=self.cache.key("gate", self.identity()))
+        return 0
 
     async def llm_scores(self, query: str) -> tuple[dict[str, float], Usage]:
         res = await self.llm.chat([{"role": "system", "content": GATE_SYSTEM}, {"role": "user", "content": f"Message: {query}"}],
@@ -110,6 +133,11 @@ class Gate:
 
     async def decide(self, query: str) -> GateDecision:
         started = time.perf_counter()
+        key = self.cache.key("gate", self.identity(), query_hash(query)) if self.cache and self.cache.enabled and (self.scorer or self.use_llm) else None
+        if key and (hit := await self.cache.get("gate", key)):
+            selected = select_experts(hit["scores"])  # thresholds are applied after the cache, so changing them needs no invalidation
+            return GateDecision(scores={k: round(v, 3) for k, v in hit["scores"].items()}, selected=selected, executed=executed_for(selected),
+                                method=hit["method"], latency_ms=round((time.perf_counter() - started) * 1000, 1), cached=True)
         warnings, usage, method = [], Usage(), "heuristic"
         scores = None
         if self.scorer is not None:
@@ -126,6 +154,8 @@ class Gate:
                 warnings.append(f"LLM gate unavailable ({exc}); used the heuristic gate")
         if scores is None:
             scores = self.heuristic.score(query)
+        if key and not warnings and method != "heuristic":  # only a clean run of the preferred gate is worth remembering
+            await self.cache.set("gate", key, {"scores": scores, "method": method}, settings.cache_gate_ttl_s)
         selected = select_experts(scores)
         return GateDecision(scores={k: round(v, 3) for k, v in scores.items()}, selected=selected, executed=executed_for(selected),
                             method=method, latency_ms=round((time.perf_counter() - started) * 1000, 1), usage=usage, warnings=warnings)

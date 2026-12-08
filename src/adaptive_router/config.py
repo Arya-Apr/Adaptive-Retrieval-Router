@@ -24,6 +24,15 @@ class Settings(BaseSettings):
     gate_adapter_path: str = "models/gate-lora"
     gate_timeout_s: float = 20.0
     expert_timeout_s: float = 60.0
+    # --- production (Phase 4) ---
+    cache_retrieval_ttl_s: int = 3600
+    cache_gate_ttl_s: int = 86400
+    cache_namespace: str = "atlas"
+    admin_token: str = ""  # empty = the cache-invalidation endpoint is disabled
+    trace_file: str = ""  # e.g. .arr/traces.jsonl; empty = log line + in-memory buffer only
+    trace_log_queries: bool = False  # traces hold a query hash, never its text, unless this is true
+    cost_per_1k_prompt_tokens: float = 0.0  # local Ollama is free; set both to price a hosted model
+    cost_per_1k_completion_tokens: float = 0.0
     gate_none_threshold: float = 0.3  # top gate score below this activates no expert
     gate_second_threshold: float = 0.5  # runner-up expert is also activated at or above this
 

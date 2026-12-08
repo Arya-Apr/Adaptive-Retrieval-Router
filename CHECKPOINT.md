@@ -7,24 +7,19 @@
 
 ## ▶ RESUME HERE
 
-**Phases 1, 2 and 3 are done and pushed (`phase-1-vector-db`, `phase-2-orchestration`, `phase-3-finetuning`). Phase 4 has not started.**
-Next action: `git checkout -b phase-4-production` (branch from `phase-3-finetuning`), then, per the brief:
-(a) structured per-request tracing: every `AskResponse` already carries gate method/scores/latency, per-expert `steps`, `latency_ms`, and
-`usage` (llm_calls / prompt_tokens / completion_tokens, from Ollama); add a trace record (JSON log line + endpoint) with latency per
-stage, which experts activated, token counts and a cost model (local Ollama = 0 $, so also track GPU-seconds or tokens);
-(b) Redis caching at the retrieval layer (`HybridRetriever.retrieve`) and the gating layer (`Gate.decide`) with explicit invalidation
-(retrieval key must include the Qdrant collection name = content hash of corpus+embedding model, the strategy, k; gate key must include
-gate method + adapter config/seed or the prompt hash). NO Redis server exists on this machine and Docker's daemon was down: use `fakeredis`
-for tests and ask the user to start Docker Desktop (or install Memurai/Redis) to verify against a real server; `RouteCache` in
-`src/adaptive_router/cache.py` is the existing Redis pattern (fails open on RedisError);
-(c) regression gate script/CI that fails if routing accuracy, expert-selection accuracy (use frozen_28 + val + test of the CURRENT default gate)
-or retrieval metrics drop below the committed baselines in `evaluation/results.json` (note `--skip-llm` carries over LLM-gate numbers);
-(d) load/latency test and an honest report of the bottleneck (from the measurements so far it will be the Ollama expert loops, 3-20 s,
-not retrieval, 68 ms, nor the fine-tuned gate, 59 ms).
-Environment now: `.venv` has CUDA torch 2.15.0+cu132, peft, accelerate; Ollama `qwen3:latest` is installed (I unloaded it from VRAM with
-`ollama stop`; it reloads on first request); models live in git-ignored `models/` (gate-lora = chosen adapter; bge-small-atlas = tuned embedder, not default).
-Phase 5 (frontend) has no backend dependency and can be done any time; it should surface `/v1/ask` fields (gate scores, experts, per-expert
-confidence/citations/latency, strategy, warnings).
+**Phases 1-4 are done (`phase-1-vector-db` ... `phase-4-production`; Phase 4 hash in the table). Phase 5 (frontend) is next.**
+Next action: `git checkout -b phase-5-frontend` (from `phase-4-production`), then redesign `frontend/` (Next.js) from scratch to surface the
+`/v1/ask` response: gate scores + method, activated experts, per-expert confidence/citations/latency/steps, retrieval strategy, warnings,
+`timings_ms` stage breakdown (also `GET /v1/traces/{id}` for tokens/cost). Tasteful motion, accessible, usable. No model/eval dependency; verify with
+`npm run build`/lint and by driving the real UI against the real backend. Backend facts for the UI: `POST /v1/ask` (AskRequest: query, user_id),
+`/health`, `/v1/metrics`, `/v1/traces`. CORS: check `main.py` has none yet (frontend may need a proxy/rewrite).
+Environment: Docker Desktop works now. Containers I started: `atlas-redis` (redis:7-alpine, :6379) and `atlas-qdrant` (qdrant/qdrant, :6333);
+they are named, mine, and safe to `docker stop/rm`. Start the backend with `REDIS_URL=redis://localhost:6379/0 QDRANT_URL=http://localhost:6333
+uvicorn adaptive_router.main:app --app-dir src --port 8765` (needs Ollama for LLM experts; `ollama stop qwen3:latest` frees VRAM).
+Tests (91) run with or without Redis (real-Redis variants skip if no server). Regression gate: `python evaluation/run.py [--skip-llm]` then
+`python evaluation/check_regression.py` (44 metrics in `evaluation/baseline.json`).
+Open items: SDK expert confidence saturates ~0.998 (uncalibrated); `/v1/ask` latency is dominated by Ollama (see README load test): fewer/cheaper model calls would
+help, more caching would not; `.github/workflows/regression.yml` never run on GitHub.
 
 Project in one paragraph: FastAPI + LangGraph backend (`src/adaptive_router/`), Next.js frontend
 (`frontend/`), SQLite FTS5 index (256 entries) over the installed `azure-identity` and
@@ -40,7 +35,7 @@ Project in one paragraph: FastAPI + LangGraph backend (`src/adaptive_router/`), 
 | 1 | Vector DB + hybrid retrieval + reranking | done | `phase-1-vector-db` | 38c4420 |
 | 2 | Multi-agent orchestration (expert MoE layer) | done | `phase-2-orchestration` | 8ea600f |
 | 3 | Fine-tuning (gating LoRA + embedding tuning) | done | `phase-3-finetuning` | 2f075a3 |
-| 4 | Production ML (tracing, Redis cache, regression gate, load test) | not started | `phase-4-production` | — |
+| 4 | Production ML (tracing, Redis cache, regression gate, load test) | done | `phase-4-production` | PENDING |
 | 5 | Frontend overhaul | not started | `phase-5-frontend` | — |
 
 Branches are **stacked** (phase N branches from phase N-1) so each phase's diff is reviewable on its own.
@@ -181,3 +176,17 @@ strategies. Full tables: README + `evaluation/results.json`.
 ### 2026-12-08 04:20 — Phase 3 — shipped
 - Committed 2f075a3, pushed to origin/phase-3-finetuning. Phase table updated.
 - NEXT: Phase 4 (see RESUME HERE). Redis needs a server: ask the user to start Docker Desktop or install one; use fakeredis meanwhile.
+
+### 2026-12-08 05:40 — Phase 4 — production ML
+- Environment change: user started Docker Desktop mid-session, so Phase 4 was verified against **real Redis 7.4.12** and a **real Qdrant server** (container `atlas-qdrant`), which also closes the Phase 1 "Qdrant server mode untested" gap: the server built the index (`rebuilt: true`, 10 s) and served all load-test retrieval. fakeredis is used as well (fast, deterministic logic tests); the cache tests are parametrised over fakeredis and real Redis.
+- Built: `tracing.py` (trace per /v1/ask: gate, experts, per-stage ms via new `AskResponse.timings_ms`, model-vs-tool ms, tokens, cost; hash of query not text; JSON log line + ring buffer + optional JSONL; `/v1/traces`, `/v1/traces/{id}`, `/v1/metrics`), `caching.py` + retriever/gate integration (identity-keyed entries: index id = hash(embedder + corpus); gate id = hash(adapter or model+prompt); purge of old identities at startup; admin-token-guarded `/v1/cache/invalidate`; never caches degraded or fallback results; fails open with 300 ms Redis timeouts), `evaluation/check_regression.py` (44 metrics, tolerance 0-0.005, SKIPPED never counted as pass, `--strict`, `--update-baseline`), `.github/workflows/regression.yml`, `loadtest/run.py`.
+- Tests: 91 passed (71 earlier + 20 new: cache hit/miss/key separation/invalidation by corpus or embedder change/degraded not cached/fail-open for both layers, gate identity, thresholds applied after cache, trace contents/privacy/cost, ring buffer + file, endpoints + admin guard, regression gate fails on a drop in each of 3 metric families and does not pass stale or missing metrics). Real-Redis variants ran (no skips).
+- Eval (full run incl. Ollama + LoRA gates): all 41 metrics of the committed Phase 3 results unchanged, 0 regressed (checked against a baseline built from `phase-3-finetuning:evaluation/results.json`, not against a baseline I had just regenerated). Baseline file now holds 44 metrics.
+- Previous numbers kept: routing 24/28; frozen hit@5 9/12 (original) / 11/12 (hybrid_rerank); expanded MRR@10 bm25 .680, hybrid .764, hybrid_rerank .802; gate frozen heuristic 24/28, LLM 25/28, LoRA 26/28 (test 0.908).
+- Load test (RTX 4060, Ollama qwen3, real Redis/Qdrant; `loadtest/results.json`): /v1/ask c=1 p50 7.3 s p95 24.6 s 0.10 rps; c=4 p50 21.3 s 0.17 rps; warm c=4 p50 22.5 s; /v1/search c=16 8.6 rps. **Bottleneck: Ollama expert model loops: 91% of expert time (597 s model vs 59 s tools over 33 requests, 132 LLM calls); experts stage p50 17.0 s of 18.4 s; gate 58 ms; judge <1 ms.** Concurrency 1->4 gave only 1.7x (Ollama serialises).
+- Caching result, stated honestly: retrieval 99 ms -> 0.32 ms (300x) and 16/16 gate hits warm, but end-to-end /v1/ask latency unchanged (cached layers are ~150 ms of ~18 s; expert loops uncached; expert-rewritten search queries differ run to run so retrieval hit rate was 13/26). Cache helps /v1/search-style traffic and GPU load, not agent latency.
+- Bugs/notes: writing README via `pathlib.read_text()` needs `encoding="utf-8"` on Windows (cp1252 default); the first embedded-vs-server retrieval call had an 11.7 s cold-start (model load) outlier, excluded from warm stats. 2 of 33 load-test requests were degraded (expert/LLM issues under load, see `degraded` in traces).
+- Stopped my own load-test uvicorn (pid by port 8765). Containers atlas-redis/atlas-qdrant left running.
+- Regression gate: PASS. Committing/pushing `phase-4-production`.
+- NEXT: record hash in the table, then Phase 5.
+

@@ -74,6 +74,34 @@ Citations are built only from evidence the tools returned; the model writes `[n]
 
 The agent LLM is local Ollama (`OLLAMA_MODEL`, default `qwen3:latest`). A request takes roughly 12 to 20 seconds on the development laptop's RTX 4060; the gate is about 0.9 seconds of that. Tests use scripted stand-in models and never need Ollama.
 
+## Production behaviour: tracing, caching, regression gate, load test
+
+**Tracing.** Every `/v1/ask` produces one trace: gate method and scores, experts activated, wall time per stage (`gate`, `experts`, `synthesis`, `judge`, `total`), model time vs tool time per expert, LLM calls and tokens, and a cost estimate (`$0` for local Ollama; set `COST_PER_1K_*_TOKENS` to price a hosted model). Each trace goes to the `atlas.trace` logger as one JSON line, to a 500-entry ring buffer (`GET /v1/traces`, `/v1/traces/{request_id}`), and optionally to `TRACE_FILE`. Traces store a hash of the query, never its text, unless `TRACE_LOG_QUERIES=true`. `GET /v1/metrics` aggregates them (p50/p95 per stage, gate methods, expert activations, tokens, cache hit rates).
+
+**Caching (Redis, `REDIS_URL`; unset = no cache).** Two layers, both keyed by the identity of what produced the value, so a stale entry cannot be served:
+
+| Layer | Key contains | Changes when |
+|---|---|---|
+| retrieval | index id (hash of embedding model + every indexed document), reranker, strategy, k, pool, RRF k, normalised query | the SDK package, the embedder or any retrieval parameter changes |
+| gate | gate id (hash of adapter config + weights, or prompted model + prompt), normalised query | the LoRA adapter is retrained or the gate prompt/model changes |
+
+Raw gate scores are cached and thresholds are applied after the lookup, so retuning thresholds needs no invalidation. Old-identity entries are unreachable and are purged at startup; `POST /v1/cache/invalidate {"scope": "retrieval|gate|all"}` (header `X-Admin-Token`, disabled unless `ADMIN_TOKEN` is set) is the explicit hammer. Degraded results and fallback gate decisions are never cached, a TTL bounds anything else, and every Redis error is counted and swallowed (the cache fails open; Redis timeouts are 300 ms).
+
+**Regression gate.** `python evaluation/check_regression.py` compares `evaluation/results.json` with `evaluation/baseline.json` (44 metrics: original routing and hit@5/MRR, recall@5 and MRR@10 for every strategy and split, expert-selection accuracy for each gate) and exits 1 on any drop. Metrics that were not re-measured are reported `SKIPPED`, never passed; `--strict` fails on them. `--update-baseline` accepts new numbers deliberately. `.github/workflows/regression.yml` runs it in CI (the workflow itself has not been run on GitHub).
+
+**Load test** (`loadtest/run.py`; RTX 4060 laptop, real Redis 7.4, real Qdrant server, Ollama `qwen3:latest`, fine-tuned gate; raw numbers in `loadtest/results.json`):
+
+| Scenario | n | clients | throughput | p50 | p95 |
+|---|---|---|---|---|---|
+| `/v1/ask`, cold caches | 8 | 1 | 0.10 req/s | 7.3 s | 24.6 s |
+| `/v1/ask`, cold caches | 8 | 4 | 0.17 req/s | 21.3 s | 24.5 s |
+| `/v1/ask`, same queries again (warm) | 16 | 4 | 0.16 req/s | 22.5 s | 36.6 s |
+| `/v1/search`, warm | 100 | 16 | 8.6 req/s | 1.5 s | 3.7 s |
+
+**The bottleneck is the local LLM, not retrieval, the gate or Redis.** Across 33 `/v1/ask` traces the experts stage had p50 17.0 s of an 18.4 s total; the gate was 58 ms (p50) and the judge under 1 ms. Inside the experts, model calls took 597 s against 59 s in tools (91% / 9%); the 33 requests made 132 LLM calls and 71.7k prompt + 7.7k completion tokens. Synthesis (a second model pass) adds about 7 s when it runs. Going from 1 to 4 clients raised throughput only 1.7x because Ollama serialises generation on one GPU; the extra latency is queueing.
+
+**What caching bought.** Retrieval, measured directly: 99 ms cold (GPU) vs 0.32 ms warm, about 300x. The gate: 16/16 warm lookups hit. But end-to-end `/v1/ask` latency did not move (warm p50 22.5 s vs cold 21.3 s, within noise), because the cached layers are about 150 ms of an 18 s request and the expert model loops are not cached. Retrieval hit rate in the warm `/v1/ask` run was only 13/26: the expert model rewrites its search queries differently from run to run, so the cache key differs. Caching therefore protects `/v1/search`-style traffic and the GPU's retrieval throughput (cold retrieval saturates near 14 queries/s on this GPU), not agent latency. Cutting `/v1/ask` latency needs fewer or cheaper model calls (a smaller expert model, a cached final answer keyed by gate + evidence, or skipping the loop when retrieval confidence is high), not more cache. Two of 33 requests were degraded.
+
 ## Evaluation results
 
 Two query sets are used. The **frozen set** is the developer-authored benchmark: 28 hand-labeled routing queries, 12 of which name a target SDK symbol in the 256-entry index. It is never edited, so numbers stay comparable across phases. The **expanded set** (`evaluation/retrieval_cases.json`) adds 108 symbol-lookup queries, authored by the assistant from the indexed docstrings (mostly paraphrases that avoid the symbol's own words), with every target checked against the index. Where several symbols are equally correct (for example `BlobClient.delete_blob` and `ContainerClient.delete_blob`), any of them counts. It is split 65/22/21 into train/val/test with a fixed seed for later fine-tuning work. Because the author of the expanded set also wrote the retrieval system, treat it as a development set, not independent evidence.
