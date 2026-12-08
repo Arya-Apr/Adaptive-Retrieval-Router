@@ -46,20 +46,22 @@ Open http://127.0.0.1:3000. Try **Compare Python upload_blob with current Azure 
 
 ## Frontend
 
-`frontend/` is a Next.js 16 app built with Material UI 9 (theme, layout, accessibility), Framer Motion (scroll-driven motion) and Recharts. Two tabs:
+`frontend/` is a Next.js 16 app built with Material UI 9 (theme, layout, accessibility), Framer Motion (scroll-driven motion) and Recharts. Three pages, each a real URL (`/`, `/?tab=dashboard`, `/system`):
 
-**Ask.** A parallax hero, then a composer (Ask the experts / Classic search, example chips, Ctrl+K to focus, Ctrl+Enter to send, cancel). The result reveals as you scroll, with a sticky scroll-spy section nav:
+**Ask.** A parallax hero, then a composer (one surface with a sliding Ask the experts / Classic search switch, scrolling example chips, Enter to send, Shift+Enter for a new line, Ctrl+K to focus, cancel). The result reveals as you scroll, with a sticky scroll-spy section nav:
 - **Answer**: animated confidence gauge, `[n]` citation chips (hover previews the source, click jumps to and highlights it in Sources), copy with sources, JSON export, thumbs feedback, "instant, cached N s ago" badge, and follow-up suggestions derived from the detected topics.
 - **Understanding**: the NLP layer's intent, topics, code symbols, rewritten search query, typo fixes and any routing override.
 - **Routing and timing**: gate scores with the 30% / 50% activation thresholds (click an active expert to jump to its card), a clickable stage waterfall (Recharts), model-vs-tool time per expert, tokens and cost from the trace.
 - **Experts**: accordion per expert with status, confidence, sources and a step log with per-step timings.
 - **Sources**: filter by source, sort by relevance, expandable snippets.
 
+**How it works** (`/system`). Replaces the row of status chips the header used to show (`online`, `retrieval: hybrid + rerank`, `gate: finetuned`, `fast path`, `cache: L1+Redis`), which were jargon with no explanation. The header now has one status dot (online / connecting / offline) that links here. The page shows the live value of each of those five settings from `/health`, then explains each: what it means, how it is used while a question is answered, what the alternative values mean, and where to see it in the app. Each has an interactive demo: the retrieval stages per strategy next to the measured MRR, a gate simulator that runs the real activation rule (30% / 50%, ported from `select_experts`), the tool-loop vs fast-path timings, and a stepper that follows a request through L1, Redis and compute (new question, repeat, after a restart, Redis down). A seven-step tour of one question and a glossary complete it. Numbers on the page come from this README's measurements; the page says where a sample was small.
+
 **Dashboard.** Live (5 s refresh) KPIs and charts from `/v1/metrics` (stage p50/p95, expert activations, cache hit rate per layer, which gate decided) plus a clickable table of recent traces with a JSON inspector.
 
-Also: persisted history drawer (pin, remove, re-run; stored in this browser only), light/dark theme, error boundary around the result views, abortable requests with a client timeout and retry for reads, live backend status chips, and `prefers-reduced-motion` support (scroll and entrance animations are disabled). The Next.js rewrite proxy timeout is raised to 120 s: its 30 s default turned slow but successful answers into HTTP 500s. Set `ROUTER_API_URL` if the API is not on `127.0.0.1:8000`.
+Also: persisted history drawer (pin, remove, re-run; stored in this browser only), light/dark theme, error boundary around the result views, abortable requests with a client timeout and retry for reads, a status dot, and `prefers-reduced-motion` support (scroll and entrance animations are disabled). The Next.js rewrite proxy timeout is raised to 120 s: its 30 s default turned slow but successful answers into HTTP 500s. Set `ROUTER_API_URL` if the API is not on `127.0.0.1:8000`.
 
-Verified by `npm run build` and by driving the production build in headless Chrome (`playwright-core`) against the real backend, Redis, Qdrant and Ollama: ask, citation click, expert expand, cache hit on repeat, follow-ups, history, dashboard, dark mode, 390 px mobile width with no horizontal overflow, and no console errors. There are no automated frontend tests, and it was only checked in Chrome.
+Verified by `npm run build` and by driving the production build in headless Chrome (`playwright-core`) against the real backend, Redis, Qdrant and Ollama: ask, citation click, expert expand, cache hit on repeat, follow-ups, history, dashboard, every System-page demo and the tab/status links, dark mode, 390 px mobile width with no horizontal overflow, reduced-motion mode, and no console errors. Scroll frame times were sampled in headless Chrome (software rendering): a median of 6 ms with nearly no frames over 33 ms on both pages. There are no automated frontend tests, and it was only checked in Chrome.
 
 ## SQL and retrieval
 

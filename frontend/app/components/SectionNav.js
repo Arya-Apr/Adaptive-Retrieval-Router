@@ -5,7 +5,7 @@ import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
 
 /** Sticky scroll-spy: highlights the section in view and scrolls to one on click. */
-export default function SectionNav({sections}) {
+export default function SectionNav({sections, label = "Result sections"}) {
   const [active, setActive] = useState(sections[0]?.id);
   useEffect(() => {
     const els = sections.map((s) => document.getElementById(s.id)).filter(Boolean);
@@ -17,7 +17,7 @@ export default function SectionNav({sections}) {
     return () => io.disconnect();
   }, [sections]);
   return (
-    <Box component="nav" aria-label="Result sections" sx={{position: "sticky", top: 88, display: {xs: "none", lg: "block"}, alignSelf: "start"}}>
+    <Box component="nav" aria-label={label} sx={{position: "sticky", top: 88, minWidth: 0, display: {xs: "none", lg: "block"}, alignSelf: "start"}}>
       <Typography variant="overline" color="text.secondary">On this page</Typography>
       {sections.map((s) => (
         <ButtonBase key={s.id} onClick={() => document.getElementById(s.id)?.scrollIntoView({behavior: "smooth", block: "start"})} aria-current={active === s.id ? "location" : undefined}
