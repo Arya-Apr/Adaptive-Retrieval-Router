@@ -15,3 +15,6 @@ BUGS_AND_FIXES.md
 
 # Secrets: API keys live here and are never published
 secrets/
+
+# Built by scripts/package_adapter.py
+release/

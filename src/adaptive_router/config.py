@@ -22,6 +22,11 @@ class Settings(BaseSettings):
     agents_use_llm: bool = True  # False = experts answer deterministically from retrieval (no LLM calls)
     gate_backend: str = "auto"  # auto | finetuned | llm | heuristic. auto = the fine-tuned gate if its adapter exists, else llm
     gate_adapter_path: str = "models/gate-lora"
+    # Where `python -m adaptive_router.fetch_adapter` gets the published LoRA adapter (set one): a Hugging Face repo id, or a release-asset URL
+    # plus the zip's SHA-256 (a URL is refused without it).
+    gate_adapter_repo: str = ""
+    gate_adapter_url: str = ""
+    gate_adapter_sha256: str = ""
     gate_timeout_s: float = 20.0
     expert_timeout_s: float = 60.0
     # --- production (Phase 4) ---
