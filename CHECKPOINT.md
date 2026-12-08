@@ -39,7 +39,7 @@ Project in one paragraph: FastAPI + LangGraph backend (`src/adaptive_router/`), 
 | 0 | Checkpoint file | done | `phase-1-vector-db` (same commit) | see Phase 1 |
 | 1 | Vector DB + hybrid retrieval + reranking | done | `phase-1-vector-db` | 38c4420 |
 | 2 | Multi-agent orchestration (expert MoE layer) | done | `phase-2-orchestration` | 8ea600f |
-| 3 | Fine-tuning (gating LoRA + embedding tuning) | done | `phase-3-finetuning` | PENDING_HASH |
+| 3 | Fine-tuning (gating LoRA + embedding tuning) | done | `phase-3-finetuning` | 2f075a3 |
 | 4 | Production ML (tracing, Redis cache, regression gate, load test) | not started | `phase-4-production` | — |
 | 5 | Frontend overhaul | not started | `phase-5-frontend` | — |
 
@@ -177,3 +177,7 @@ strategies. Full tables: README + `evaluation/results.json`.
 - Before -> after (embedder, dense MRR@10): frozen_12 0.669 -> 0.753, test 0.743 -> 0.728, all 108 0.712 -> 0.765; hybrid_rerank (default) all 108 0.802 -> 0.804, frozen 0.660 -> 0.660: no effect on the shipped pipeline.
 - Regression gate: no metric of the previous phases regressed (routing 24/28, retrieval, heuristic/LLM gates identical). PASS -> committing/pushing `phase-3-finetuning`.
 - NEXT: record hash in the table, then start Phase 4 (see RESUME HERE).
+
+### 2026-12-08 04:20 — Phase 3 — shipped
+- Committed 2f075a3, pushed to origin/phase-3-finetuning. Phase table updated.
+- NEXT: Phase 4 (see RESUME HERE). Redis needs a server: ask the user to start Docker Desktop or install one; use fakeredis meanwhile.
