@@ -1,0 +1,60 @@
+# Alert rules. Thresholds are justified in docs/OBSERVABILITY.md; what to do about each one is in docs/RUNBOOK.md.
+# There is no Alertmanager: alerts are visible in Prometheus (/alerts) and Grafana, not sent anywhere. That is deliberate for a local stack.
+groups:
+  - name: atlas
+    rules:
+      - alert: AtlasHighErrorRate
+        # Atlas answers with a degraded response instead of failing, so a 5xx is a bug or a crash, not an expected outcome: 5% is generous.
+        # The traffic guard (about 3 requests per 5 minutes) stops one failed request on a quiet system from paging anyone.
+        expr: |
+          sum(rate(atlas_requests_total{status=~"5.."}[5m])) / sum(rate(atlas_requests_total[5m])) > 0.05
+          and sum(rate(atlas_requests_total[5m])) > 0.01
+        for: 5m
+        labels: {severity: page}
+        annotations:
+          summary: "More than 5% of Atlas requests are failing with 5xx"
+          runbook_url: "https://github.com/Arya-Apr/Adaptive-Retrieval-Router/blob/master/docs/RUNBOOK.md#atlashigherrorrate"
+
+      - alert: AtlasAskLatencyHigh
+        # Measured with the local qwen3 model (loadtest/results.json): /v1/ask p95 was 24.6 s with one client and 36.6 s with four.
+        # 30 s is 20% above the single-client figure, so it fires when the system is slower than its own best case or overloaded.
+        # A hosted model would justify a far lower number; this one is specific to a local 8B-class model.
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(atlas_request_duration_seconds_bucket{endpoint="/v1/ask"}[5m]))) > 30
+          and sum(rate(atlas_request_duration_seconds_count{endpoint="/v1/ask"}[5m])) > 0.01
+        for: 10m
+        labels: {severity: ticket}
+        annotations:
+          summary: "p95 of /v1/ask is above 30 s"
+          runbook_url: "https://github.com/Arya-Apr/Adaptive-Retrieval-Router/blob/master/docs/RUNBOOK.md#atlasasklatencyhigh"
+
+      - alert: AtlasDegradedRatioHigh
+        # Load-test baseline: 2 of 33 answers (6%) were degraded. 20% is more than three times that: something is failing repeatedly.
+        # A deployment with no model is 100% degraded by design and will (correctly) fire this.
+        expr: |
+          sum(rate(atlas_degraded_responses_total[10m])) / sum(rate(atlas_ask_requests_total[10m])) > 0.2
+          and sum(rate(atlas_ask_requests_total[10m])) > 0.01
+        for: 10m
+        labels: {severity: ticket}
+        annotations:
+          summary: "More than 20% of answers are degraded: an upstream or the model is probably failing"
+          runbook_url: "https://github.com/Arya-Apr/Adaptive-Retrieval-Router/blob/master/docs/RUNBOOK.md#atlasdegradedratiohigh"
+
+      - alert: AtlasUpstreamDown
+        # The gauge for a documentation source flips to 0 after 3 failed calls in a row and back on the next success; Redis and Qdrant are probed.
+        # 5 minutes rides out a single flaky call and the 30-second circuit-breaker cooldown.
+        expr: atlas_upstream_up == 0
+        for: 5m
+        labels: {severity: page}
+        annotations:
+          summary: "Atlas cannot reach {{ $labels.source }}"
+          runbook_url: "https://github.com/Arya-Apr/Adaptive-Retrieval-Router/blob/master/docs/RUNBOOK.md#atlasupstreamdown"
+
+      - alert: AtlasTargetDown
+        # Prometheus cannot scrape the API at all: crashed, not ready, or a network problem. One minute is four missed scrapes.
+        expr: up{job="atlas"} == 0
+        for: 1m
+        labels: {severity: page}
+        annotations:
+          summary: "Prometheus cannot scrape the Atlas API"
+          runbook_url: "https://github.com/Arya-Apr/Adaptive-Retrieval-Router/blob/master/docs/RUNBOOK.md#atlastargetdown"

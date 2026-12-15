@@ -1,0 +1,104 @@
+# Unit tests for ops/alerts.yml:  promtool test rules ops/alerts_test.yml
+# Each case feeds synthetic series and asserts when the alert fires, including the "stays quiet" cases that guard against noisy thresholds.
+rule_files: [alerts.yml]
+evaluation_interval: 15s
+tests:
+  - name: error rate of 10 percent fires after the 5 minute hold
+    interval: 15s
+    input_series:
+      - {series: 'atlas_requests_total{endpoint="/v1/ask",status="200"}', values: '0+9x80'}
+      - {series: 'atlas_requests_total{endpoint="/v1/ask",status="500"}', values: '0+1x80'}
+    alert_rule_test:
+      - {eval_time: 4m, alertname: AtlasHighErrorRate, exp_alerts: []}
+      - eval_time: 12m
+        alertname: AtlasHighErrorRate
+        exp_alerts:
+          - exp_labels: {severity: page}
+            exp_annotations: {summary: "More than 5% of Atlas requests are failing with 5xx", runbook_url: "https://github.com/Arya-Apr/Adaptive-Retrieval-Router/blob/master/docs/RUNBOOK.md#atlashigherrorrate"}
+
+  - name: one error in a hundred does not fire
+    interval: 15s
+    input_series:
+      - {series: 'atlas_requests_total{endpoint="/v1/ask",status="200"}', values: '0+99x80'}
+      - {series: 'atlas_requests_total{endpoint="/v1/ask",status="500"}', values: '0+1x80'}
+    alert_rule_test:
+      - {eval_time: 15m, alertname: AtlasHighErrorRate, exp_alerts: []}
+
+  - name: an idle system with one stray 500 stays quiet
+    interval: 15s
+    input_series:
+      - {series: 'atlas_requests_total{endpoint="/v1/ask",status="200"}', values: '0x80'}
+      - {series: 'atlas_requests_total{endpoint="/v1/ask",status="500"}', values: '0 1x79'}
+    alert_rule_test:
+      - {eval_time: 15m, alertname: AtlasHighErrorRate, exp_alerts: []}
+
+  - name: p95 above 30 seconds fires after 10 minutes, p95 under it does not
+    interval: 15s
+    input_series:
+      # 9 of 10 requests finish within 30 s, the 10th takes 30 to 45 s: p95 lands in the (30, 45] bucket
+      - {series: 'atlas_request_duration_seconds_bucket{endpoint="/v1/ask",le="30"}', values: '0+9x120'}
+      - {series: 'atlas_request_duration_seconds_bucket{endpoint="/v1/ask",le="45"}', values: '0+10x120'}
+      - {series: 'atlas_request_duration_seconds_bucket{endpoint="/v1/ask",le="+Inf"}', values: '0+10x120'}
+      - {series: 'atlas_request_duration_seconds_count{endpoint="/v1/ask"}', values: '0+10x120'}
+    alert_rule_test:
+      - {eval_time: 8m, alertname: AtlasAskLatencyHigh, exp_alerts: []}
+      - eval_time: 20m
+        alertname: AtlasAskLatencyHigh
+        exp_alerts:
+          - exp_labels: {severity: ticket}
+            exp_annotations: {summary: "p95 of /v1/ask is above 30 s", runbook_url: "https://github.com/Arya-Apr/Adaptive-Retrieval-Router/blob/master/docs/RUNBOOK.md#atlasasklatencyhigh"}
+
+  - name: a p95 of 25 seconds (the measured single-client figure) does not fire
+    interval: 15s
+    input_series:
+      - {series: 'atlas_request_duration_seconds_bucket{endpoint="/v1/ask",le="30"}', values: '0+10x120'}
+      - {series: 'atlas_request_duration_seconds_bucket{endpoint="/v1/ask",le="+Inf"}', values: '0+10x120'}
+      - {series: 'atlas_request_duration_seconds_count{endpoint="/v1/ask"}', values: '0+10x120'}
+    alert_rule_test:
+      - {eval_time: 25m, alertname: AtlasAskLatencyHigh, exp_alerts: []}
+
+  - name: half the answers degraded fires; the load-test baseline of 6 percent does not
+    interval: 15s
+    input_series:
+      - {series: 'atlas_ask_requests_total', values: '0+10x120'}
+      - {series: 'atlas_degraded_responses_total', values: '0+5x120'}
+    alert_rule_test:
+      - {eval_time: 5m, alertname: AtlasDegradedRatioHigh, exp_alerts: []}
+      - eval_time: 25m
+        alertname: AtlasDegradedRatioHigh
+        exp_alerts:
+          - exp_labels: {severity: ticket}
+            exp_annotations: {summary: "More than 20% of answers are degraded: an upstream or the model is probably failing", runbook_url: "https://github.com/Arya-Apr/Adaptive-Retrieval-Router/blob/master/docs/RUNBOOK.md#atlasdegradedratiohigh"}
+  - name: the baseline degraded ratio stays quiet
+    interval: 15s
+    input_series:
+      - {series: 'atlas_ask_requests_total', values: '0+33x120'}
+      - {series: 'atlas_degraded_responses_total', values: '0+2x120'}
+    alert_rule_test:
+      - {eval_time: 25m, alertname: AtlasDegradedRatioHigh, exp_alerts: []}
+
+  - name: an upstream down for 5 minutes fires, a brief blip does not
+    interval: 15s
+    input_series:
+      - {series: 'atlas_upstream_up{source="aws"}', values: '1x10 0x80'}
+      - {series: 'atlas_upstream_up{source="gcp"}', values: '1x10 0x8 1x70'}
+      - {series: 'atlas_upstream_up{source="azure"}', values: '1x90'}
+    alert_rule_test:
+      - {eval_time: 5m, alertname: AtlasUpstreamDown, exp_alerts: []}
+      - eval_time: 15m
+        alertname: AtlasUpstreamDown
+        exp_alerts:
+          - exp_labels: {severity: page, source: aws}
+            exp_annotations: {summary: "Atlas cannot reach aws", runbook_url: "https://github.com/Arya-Apr/Adaptive-Retrieval-Router/blob/master/docs/RUNBOOK.md#atlasupstreamdown"}
+
+  - name: a target that stops answering fires after one minute
+    interval: 15s
+    input_series:
+      - {series: 'up{job="atlas",instance="api:8000"}', values: '1x8 0x30'}
+    alert_rule_test:
+      - {eval_time: 2m, alertname: AtlasTargetDown, exp_alerts: []}
+      - eval_time: 5m
+        alertname: AtlasTargetDown
+        exp_alerts:
+          - exp_labels: {severity: page, job: atlas, instance: "api:8000"}
+            exp_annotations: {summary: "Prometheus cannot scrape the Atlas API", runbook_url: "https://github.com/Arya-Apr/Adaptive-Retrieval-Router/blob/master/docs/RUNBOOK.md#atlastargetdown"}
