@@ -459,7 +459,7 @@ class DocsHub:
             h = self.health[pid]
             out.append({"id": pid, "name": c.info.name, "short": c.info.short, "source": c.source, "label": c.info.docs_label, "endpoint": c.endpoint,
                         "configured": c.configured(), "healthy": h.healthy, "available": self.available(pid),
-                        "avg_ms": None if h.ewma_ms is None else round(h.ewma_ms), "ok": h.ok, "failed": h.failed,
+                        "avg_ms": None if h.ewma_ms is None else round(h.ewma_ms), "ok": h.ok, "failed": h.failed, "consecutive": h.consecutive,
                         "note": c.not_configured_reason() if not c.configured() else ("" if h.healthy else self.why_unavailable(pid))})
         return out
 

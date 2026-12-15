@@ -5,7 +5,7 @@ import uuid
 from contextlib import asynccontextmanager
 from typing import Literal
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Response
 from pydantic import BaseModel
 from redis import Redis
 from redis.asyncio import Redis as AsyncRedis
@@ -22,6 +22,7 @@ from .config import settings
 from .docs import DocsHub
 from .router import CloudRouter
 from .agents.comparator import ComparatorAgent
+from . import metrics as prom  # not `metrics`: that name is the /v1/metrics handler below
 from .models import SearchRequest, SearchResponse
 from .retrieval import HybridRetriever
 from .routing import AzureRouter, cache_key
@@ -69,8 +70,12 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Adaptive Retrieval Router", version="0.4.0", lifespan=lifespan)
+app.add_middleware(prom.MetricsMiddleware)
 workflow = build_workflow(AzureRouter(), retriever, learn, PermissionChecker())
 route_cache = RouteCache()
+prom.registry.register(prom.AppCollector(
+    caches={name: (lambda n=name: cache_stats.as_dict().get(n, {})) for name in ("retrieval", "gate", "answer", "learn")} | {"route": lambda: route_cache.stats.as_dict().get("route", {})},
+    sources=learn.status, probes={"redis": prom.redis_probe(settings.redis_url), "qdrant": prom.qdrant_probe(settings.qdrant_url)}))
 
 
 def _gate_name() -> str:
@@ -83,6 +88,12 @@ async def health():
             "agents": {"llm": llm.model if settings.agents_use_llm else None, "gate": _gate_name()},
             "docs": learn.status(),
             "cache": {"enabled": retrieval_cache.enabled, "redis": retrieval_cache.client is not None, "fast_path": settings.agents_fast_path}}
+
+
+@app.get("/metrics")
+def prometheus_metrics():
+    """Prometheus text format. A sync handler: scraping may probe Redis/Qdrant, which must not block the event loop."""
+    return Response(prom.render(), media_type="text/plain; version=0.0.4; charset=utf-8")
 
 
 @app.post("/v1/search", response_model=SearchResponse)

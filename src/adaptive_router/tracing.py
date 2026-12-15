@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .agents.types import AskResponse
+from . import metrics
 from .config import settings
 
 log = logging.getLogger("atlas.trace")
@@ -74,6 +75,7 @@ class TraceStore:
         with self.lock:
             self.buffer.append(trace)
         log.info(json.dumps(trace, separators=(",", ":")))
+        metrics.observe_trace(trace)  # same dict, so /metrics and /v1/metrics agree; fail-soft inside
         if self.path:
             try:
                 self.path.parent.mkdir(parents=True, exist_ok=True)
