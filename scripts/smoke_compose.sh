@@ -23,4 +23,13 @@ import sys, json
 d = json.load(sys.stdin)
 assert d['degraded'] is True and d['citations'], d
 print('question through the stack: degraded answer with', len(d['citations']), 'cited sources:', d['citations'][0]['title'])"
+curl -fsS "http://127.0.0.1:$API_PORT/livez" >/dev/null && curl -fsS "http://127.0.0.1:$API_PORT/readyz" >/dev/null && echo "livez and readyz: ok"
+# the question above must be visible in the Prometheus series, and the no-model answer must count as degraded
+curl -fsS "http://127.0.0.1:$API_PORT/metrics" | $PY -c "
+import sys
+t = sys.stdin.read()
+need = ['atlas_requests_total{endpoint=\"/v1/ask\",status=\"200\"} 1.0', 'atlas_degraded_responses_total 1.0', 'atlas_upstream_up{source=\"redis\"} 1.0', 'atlas_upstream_up{source=\"qdrant\"} 1.0']
+missing = [n for n in need if n not in t]
+assert not missing, missing
+print('metrics: the question was counted and degraded; redis and qdrant are up')"
 echo "smoke test passed"

@@ -58,10 +58,12 @@ orchestrator = Orchestrator(
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    app.state.stopping = False
     app.state.entries = await asyncio.to_thread(catalog.build)
     app.state.retrieval = await asyncio.to_thread(retriever.build)
     app.state.gate_cache_purged = await orchestrator.gate.purge_stale_cache()
     yield
+    app.state.stopping = True  # /readyz turns 503 first so a load balancer stops sending traffic while in-flight requests finish
     retriever.close()
     if route_cache.redis:
         await route_cache.redis.aclose()
@@ -80,6 +82,20 @@ prom.registry.register(prom.AppCollector(
 
 def _gate_name() -> str:
     return "finetuned" if orchestrator.gate.scorer else "llm" if orchestrator.gate.use_llm else "heuristic"
+
+
+@app.get("/livez")
+async def livez():
+    """Liveness: the process answers. No dependency checks on purpose: restarting the API cannot fix Redis, so a dependency outage must not kill it."""
+    return {"status": "alive"}
+
+
+@app.get("/readyz")
+async def readyz():
+    """Readiness: the SDK index and the retrieval models are loaded, so a request can be served. 503 until then (and while shutting down)."""
+    if not getattr(app.state, "retrieval", None) or getattr(app.state, "stopping", False):
+        raise HTTPException(503, "not ready: the index is still loading" if not getattr(app.state, "stopping", False) else "shutting down")
+    return {"status": "ready", "indexed_entries": app.state.entries}
 
 
 @app.get("/health")

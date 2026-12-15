@@ -41,3 +41,21 @@ def test_api_survives_vector_index_outage(monkeypatch):
         monkeypatch.setattr(retriever, "dense_ready", False)
         payload = client.post("/v1/search", json={"query": "upload_blob", "user_id": "public"}).json()
         assert payload["results"] and any("vector index unavailable" in w for w in payload["warnings"])
+
+
+def test_livez_and_readyz():
+    from adaptive_router.main import app as application
+    with TestClient(application) as client:
+        assert client.get("/livez").json() == {"status": "alive"}
+        ready = client.get("/readyz")
+        assert ready.status_code == 200 and ready.json()["indexed_entries"] > 100
+        assert client.get("/health").json()["status"] == "ok"  # unchanged
+
+
+def test_readyz_is_503_until_the_index_is_loaded(monkeypatch):
+    from adaptive_router import main
+    with TestClient(main.app) as client:
+        monkeypatch.setattr(main.app.state, "retrieval", None)
+        r = client.get("/readyz")
+        assert r.status_code == 503 and "loading" in r.json()["detail"]
+        assert client.get("/livez").status_code == 200  # alive but not ready: the point of having two probes
