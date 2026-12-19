@@ -5,4 +5,4 @@ services:
     environment:
       HTTP_PROXY: http://127.0.0.1:9
       HTTPS_PROXY: http://127.0.0.1:9
-      NO_PROXY: learn.microsoft.com,knowledge-mcp.global.api.aws,redis,qdrant,host.docker.internal,localhost,127.0.0.1
+      NO_PROXY: huggingface.co,.huggingface.co,.hf.co,learn.microsoft.com,knowledge-mcp.global.api.aws,redis,qdrant,host.docker.internal,localhost,127.0.0.1
