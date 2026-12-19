@@ -1,0 +1,13 @@
+# Non-secret settings for the API. There are no secrets in this deployment: every documentation source is public and the model is local.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: atlas-config
+  namespace: atlas
+data:
+  REDIS_URL: redis://redis:6379/0
+  QDRANT_URL: http://qdrant:6333
+  # The language model. On kind with Docker Desktop this reaches Ollama on your machine; where nothing answers, Atlas runs in its labelled
+  # degraded mode (retrieval and sources, no written answer). Point it at any Ollama-compatible server.
+  OLLAMA_BASE_URL: http://host.docker.internal:11434
+  HF_HOME: /cache/hf

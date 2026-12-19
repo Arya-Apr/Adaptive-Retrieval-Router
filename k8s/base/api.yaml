@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: api, namespace: atlas, labels: {app: api}}
+spec:
+  replicas: 1   # one replica is what was tested; see k8s/README.md "What is and is not shared between replicas" before raising it
+  strategy: {type: RollingUpdate, rollingUpdate: {maxUnavailable: 0, maxSurge: 1}}   # never remove the old pod before the new one is READY
+  selector: {matchLabels: {app: api}}
+  template:
+    metadata:
+      labels: {app: api}
+      annotations:   # how Prometheus finds this pod (no operator): see k8s/observability/prometheus.yaml
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: /metrics
+    spec:
+      # In-flight /v1/ask requests have a hard 90 s ceiling (ASK_TIMEOUT_S), so give them that long plus margin to finish before SIGKILL.
+      terminationGracePeriodSeconds: 110
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001}
+      containers:
+        - name: api
+          image: atlas-api:dev
+          imagePullPolicy: IfNotPresent
+          # Same command as the image, plus a graceful-shutdown limit: on SIGTERM uvicorn stops accepting connections and waits this long for
+          # running requests, instead of the default of waiting forever.
+          command: ["uvicorn", "adaptive_router.main:app", "--host", "0.0.0.0", "--port", "8000", "--timeout-graceful-shutdown", "95"]
+          envFrom: [{configMapRef: {name: atlas-config}}]
+          ports: [{containerPort: 8000, name: http}]
+          # Startup: the index build plus a first-time model download take about a minute; allow 5 minutes before giving up.
+          startupProbe: {httpGet: {path: /readyz, port: http}, periodSeconds: 5, failureThreshold: 60}
+          # Readiness: the index and models are loaded. Failing it removes the pod from the Service but does not restart it.
+          readinessProbe: {httpGet: {path: /readyz, port: http}, periodSeconds: 10, timeoutSeconds: 5, failureThreshold: 3}
+          # Liveness: the process answers at all. It deliberately checks no dependency: restarting the API cannot fix Redis or the model.
+          livenessProbe: {httpGet: {path: /livez, port: http}, periodSeconds: 10, timeoutSeconds: 5, failureThreshold: 6}
+          lifecycle:
+            preStop: {exec: {command: ["sleep", "5"]}}   # let the endpoint removal propagate before SIGTERM, so no new request lands on a stopping pod
+          # Measured, not guessed (k8s/README.md "How the resources were chosen"): idle about 0.8 GiB, peak 2.5 GiB under 16-way search; CPU idles near
+          # zero and bursts to many cores while torch reranks, so the CPU limit trades search speed for not starving neighbours.
+          resources:
+            requests: {cpu: 500m, memory: 1Gi}
+            limits: {cpu: "4", memory: 3Gi}
+          volumeMounts: [{name: hf-cache, mountPath: /cache/hf}]
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: ["ALL"]}}
+      volumes:
+        - {name: hf-cache, emptyDir: {}}   # models (about 150 MB) are downloaded again whenever the pod is recreated
+---
+apiVersion: v1
+kind: Service
+metadata: {name: api, namespace: atlas}
+spec:
+  selector: {app: api}
+  ports: [{port: 8000, targetPort: http, name: http}]

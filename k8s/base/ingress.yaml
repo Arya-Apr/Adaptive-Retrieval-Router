@@ -1,0 +1,15 @@
+# Needs an ingress controller (k8s/README.md installs ingress-nginx on kind). Without one, use `kubectl port-forward` instead.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: atlas
+  namespace: atlas
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "120"  # /v1/ask can take tens of seconds with a local model
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: atlas.localtest.me   # a public DNS name that resolves to 127.0.0.1
+      http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: web, port: {name: http}}}}

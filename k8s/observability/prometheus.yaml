@@ -1,0 +1,70 @@
+# Optional Prometheus for the cluster. No operator and no ServiceMonitor: it discovers pods through the Kubernetes API and scrapes the ones
+# annotated prometheus.io/scrape: "true" (the api Deployment is). Alert rules are ops/alerts.yml, the same file the compose stack uses.
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: prometheus, namespace: atlas}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: prometheus-pod-discovery, namespace: atlas}
+rules:
+  - {apiGroups: [""], resources: ["pods"], verbs: ["get", "list", "watch"]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: prometheus-pod-discovery, namespace: atlas}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: prometheus-pod-discovery}
+subjects: [{kind: ServiceAccount, name: prometheus, namespace: atlas}]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: prometheus-config, namespace: atlas}
+data:
+  prometheus.yml: |
+    global: {scrape_interval: 15s, evaluation_interval: 15s}
+    rule_files: [/etc/prometheus/rules/alerts.yml]
+    scrape_configs:
+      - job_name: atlas   # same job name as the compose stack, so the alert rules (which select job="atlas") work unchanged
+        kubernetes_sd_configs: [{role: pod, namespaces: {names: [atlas]}}]
+        relabel_configs:
+          - {source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape], action: keep, regex: "true"}
+          - {source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_path], action: replace, target_label: __metrics_path__, regex: (.+)}
+          - {source_labels: [__address__, __meta_kubernetes_pod_annotation_prometheus_io_port], action: replace, regex: ([^:]+)(?::\d+)?;(\d+), replacement: "$1:$2", target_label: __address__}
+          - {source_labels: [__meta_kubernetes_pod_name], target_label: pod}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: prometheus, namespace: atlas, labels: {app: prometheus}}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: prometheus}}
+  template:
+    metadata: {labels: {app: prometheus}}
+    spec:
+      serviceAccountName: prometheus
+      securityContext: {runAsNonRoot: true, runAsUser: 65534, runAsGroup: 65534, fsGroup: 65534}
+      containers:
+        - name: prometheus
+          image: prom/prometheus:v3.17.0
+          args: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus", "--storage.tsdb.retention.time=2d"]
+          ports: [{containerPort: 9090, name: http}]
+          readinessProbe: {httpGet: {path: /-/ready, port: http}, periodSeconds: 5}
+          livenessProbe: {httpGet: {path: /-/healthy, port: http}, periodSeconds: 10, failureThreshold: 6}
+          volumeMounts:
+            - {name: config, mountPath: /etc/prometheus/prometheus.yml, subPath: prometheus.yml}
+            - {name: rules, mountPath: /etc/prometheus/rules}
+            - {name: data, mountPath: /prometheus}
+          resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {memory: 512Mi}}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: ["ALL"]}}
+      volumes:
+        - {name: config, configMap: {name: prometheus-config}}
+        - {name: rules, configMap: {name: prometheus-rules}}
+        - {name: data, emptyDir: {}}   # metrics history is lost when the pod restarts; fine for a demo, not for production
+---
+apiVersion: v1
+kind: Service
+metadata: {name: prometheus, namespace: atlas}
+spec:
+  selector: {app: prometheus}
+  ports: [{port: 9090, targetPort: http, name: http}]

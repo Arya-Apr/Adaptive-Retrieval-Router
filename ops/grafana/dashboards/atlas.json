@@ -68,7 +68,7 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "sum(rate(atlas_requests_total{status=~\"5..\"}[5m])) / sum(rate(atlas_requests_total[5m]))",
+     "expr": "(sum(rate(atlas_requests_total{status=~\"5..\"}[5m])) or vector(0)) / sum(rate(atlas_requests_total[5m]))",
      "legendFormat": "5xx ratio",
      "refId": "A"
     }

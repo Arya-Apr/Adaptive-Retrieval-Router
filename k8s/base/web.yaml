@@ -1,0 +1,27 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: web, namespace: atlas, labels: {app: web}}
+spec:
+  replicas: 1
+  strategy: {type: RollingUpdate, rollingUpdate: {maxUnavailable: 0, maxSurge: 1}}
+  selector: {matchLabels: {app: web}}
+  template:
+    metadata: {labels: {app: web}}
+    spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000}  # the node image ships a non-root `node` user (uid 1000)
+      containers:
+        - name: web
+          image: atlas-web:dev   # built from ./frontend with ROUTER_API_URL=http://api:8000 (the Service name below)
+          imagePullPolicy: IfNotPresent
+          ports: [{containerPort: 3000, name: http}]
+          readinessProbe: {httpGet: {path: /, port: http}, periodSeconds: 5}
+          livenessProbe: {httpGet: {path: /, port: http}, periodSeconds: 10, failureThreshold: 6}
+          resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {memory: 384Mi}}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: ["ALL"]}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: web, namespace: atlas}
+spec:
+  selector: {app: web}
+  ports: [{port: 80, targetPort: http, name: http}]

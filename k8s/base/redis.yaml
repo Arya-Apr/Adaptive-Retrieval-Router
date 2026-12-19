@@ -1,0 +1,27 @@
+# Redis is only a cache (Atlas also has an in-process cache and works with no Redis), so no persistence: losing it costs speed, not data.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: redis, namespace: atlas, labels: {app: redis}}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: redis}}
+  template:
+    metadata: {labels: {app: redis}}
+    spec:
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          args: ["--save", "", "--appendonly", "no"]
+          ports: [{containerPort: 6379, name: redis}]
+          readinessProbe: {exec: {command: ["redis-cli", "ping"]}, periodSeconds: 5}
+          livenessProbe: {exec: {command: ["redis-cli", "ping"]}, periodSeconds: 10, failureThreshold: 6}
+          resources: {requests: {cpu: 20m, memory: 32Mi}, limits: {memory: 128Mi}}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: ["ALL"]}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: redis, namespace: atlas}
+spec:
+  selector: {app: redis}
+  ports: [{port: 6379, targetPort: redis, name: redis}]

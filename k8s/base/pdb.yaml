@@ -1,0 +1,15 @@
+# With ONE replica a PodDisruptionBudget cannot keep the service up through a node drain: minAvailable: 1 would block the drain forever, so
+# these allow one pod to be evicted (a short outage). With 2 or more replicas, switch to minAvailable: 1 after testing it.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: {name: api, namespace: atlas}
+spec:
+  maxUnavailable: 1
+  selector: {matchLabels: {app: api}}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: {name: web, namespace: atlas}
+spec:
+  maxUnavailable: 1
+  selector: {matchLabels: {app: web}}

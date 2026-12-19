@@ -1,0 +1,8 @@
+# Drill only: used with `-f docker-compose.yml -f ops/drill/block-gcp.yml`. Sends every outbound call through a dead proxy EXCEPT the hosts
+# listed in NO_PROXY, so exactly one upstream (Google Cloud docs, cloud.google.com) is unreachable while Azure, AWS, Redis, Qdrant and Ollama work.
+services:
+  api:
+    environment:
+      HTTP_PROXY: http://127.0.0.1:9
+      HTTPS_PROXY: http://127.0.0.1:9
+      NO_PROXY: learn.microsoft.com,knowledge-mcp.global.api.aws,redis,qdrant,host.docker.internal,localhost,127.0.0.1

@@ -1,0 +1,32 @@
+# The vector store is the one component with state worth keeping, so it is a StatefulSet with a volume.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: qdrant, namespace: atlas, labels: {app: qdrant}}
+spec:
+  serviceName: qdrant
+  replicas: 1
+  selector: {matchLabels: {app: qdrant}}
+  template:
+    metadata: {labels: {app: qdrant}}
+    spec:
+      containers:
+        - name: qdrant
+          image: qdrant/qdrant:v1.20.3
+          ports: [{containerPort: 6333, name: http}, {containerPort: 6334, name: grpc}]
+          readinessProbe: {httpGet: {path: /readyz, port: http}, periodSeconds: 5}
+          livenessProbe: {httpGet: {path: /livez, port: http}, periodSeconds: 10, failureThreshold: 6}
+          volumeMounts: [{name: data, mountPath: /qdrant/storage}]
+          resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {memory: 512Mi}}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: ["ALL"]}}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources: {requests: {storage: 1Gi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: qdrant, namespace: atlas}
+spec:
+  selector: {app: qdrant}
+  ports: [{port: 6333, targetPort: http, name: http}]
