@@ -14,6 +14,7 @@ Questions are made unique per call, because identical questions are served from 
 import argparse
 import itertools
 import json
+import os
 import subprocess
 import sys
 import time
@@ -41,7 +42,9 @@ class Stack:
 
     def compose(self, *args: str, files=BASE_FILES) -> subprocess.CompletedProcess:
         cmd = ["docker", "compose", "-p", self.project, *files, "--profile", "observability", *args]
-        return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+        # the published ports must match the URLs this script talks to; 3100 for the web app keeps clear of a dev server on 3000
+        env = {**os.environ, "API_PORT": self.api.rsplit(":", 1)[1], "WEB_PORT": "3100"}
+        return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, env=env)
 
     def wait_healthy(self, timeout=420) -> None:
         end = time.time() + timeout

@@ -192,6 +192,27 @@ Raw gate scores are cached and thresholds are applied after the lookup, so retun
 
 **What caching bought.** Retrieval, measured directly: 99 ms cold (GPU) vs 0.32 ms warm, about 300x. The gate: 16/16 warm lookups hit. But end-to-end `/v1/ask` latency did not move (warm p50 22.5 s vs cold 21.3 s, within noise), because the cached layers are about 150 ms of an 18 s request and the expert model loops are not cached. Retrieval hit rate in the warm `/v1/ask` run was only 13/26: the expert model rewrites its search queries differently from run to run, so the cache key differs. Caching therefore protects `/v1/search`-style traffic and the GPU's retrieval throughput (cold retrieval saturates near 14 queries/s on this GPU), not agent latency. Cutting `/v1/ask` latency needs fewer or cheaper model calls (a smaller expert model, a cached final answer keyed by gate + evidence, or skipping the loop when retrieval confidence is high), not more cache. Two of 33 requests were degraded.
 
+## Observability and operations
+
+Prometheus metrics at `/metrics`, `/livez` and `/readyz` probes, a provisioned Grafana dashboard, five alerts with a runbook, a small Kubernetes deployment, and a recorded incident drill.
+
+![The Atlas Grafana dashboard after a load test](docs/img/dashboard.png)
+
+```
+docker compose --profile observability up --build     # adds Prometheus :9090 and Grafana :3001; plain `docker compose up` is unchanged
+```
+
+| | |
+|---|---|
+| `docs/OBSERVABILITY.md` | what is measured and why, label rules, alert thresholds and their justification, what was deliberately left out |
+| `docs/RUNBOOK.md` | per alert: symptoms, how to confirm, likely causes, mitigation, verification; plus a capacity note (the local model is the bottleneck, not retrieval) |
+| `docs/DRILL.md` | a real failure drill (Redis stopped, one documentation source blocked, overload): what fired, when, and what did not work |
+| `k8s/README.md` | kustomize manifests for kind, probes, measured resource requests, what is and is not tested |
+| `ops/` | Prometheus config, alert rules with `promtool` unit tests, Grafana provisioning |
+
+**Limits, stated plainly:** single node, one API replica tested, `kind` is not production, no Alertmanager (alerts are visible but nothing is notified), no tracing backend or log aggregation,
+and latency is dominated by the local language model. The alert thresholds come from one laptop and one model.
+
 ## Evaluation results
 
 Two query sets are used. The **frozen set** is the developer-authored benchmark: 28 hand-labeled routing queries, 12 of which name a target SDK symbol in the 256-entry index. It is never edited, so numbers stay comparable across phases. The **expanded set** (`evaluation/retrieval_cases.json`) adds 108 symbol-lookup queries, authored by the assistant from the indexed docstrings (mostly paraphrases that avoid the symbol's own words), with every target checked against the index. Where several symbols are equally correct (for example `BlobClient.delete_blob` and `ContainerClient.delete_blob`), any of them counts. It is split 65/22/21 into train/val/test with a fixed seed for later fine-tuning work. Because the author of the expanded set also wrote the retrieval system, treat it as a development set, not independent evidence.

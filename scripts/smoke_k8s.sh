@@ -10,13 +10,17 @@ for c in python3 python; do "$c" -c "" >/dev/null 2>&1 && PY=$c && break; done
 export KUBECONFIG="${TMPDIR:-/tmp}/atlas-smoke-kubeconfig"
 NAME=atlas-smoke
 K="kubectl -n atlas"
+STAGE=start
+stage() { echo "[$(date +%T)] $*"; }
 cleanup() {
   status=$?
   if [ $status -ne 0 ]; then
-    echo "---- FAILED: cluster state ----"
-    $K get pods -o wide || true
-    $K describe pods | tail -60 || true
-    $K logs deploy/api --tail 40 || true
+    echo "---- FAILED (exit $status): cluster state ----"
+    diag=$( { echo "stage: $STAGE"; $K get pods,pvc -o wide; $K get events --sort-by=.lastTimestamp | tail -15; $K describe pod -l app=api | tail -30; \
+              $K logs deploy/api --tail 25 --all-containers; $K logs deploy/api --previous --tail 15 --all-containers; } 2>&1 | cut -c1-220 | tail -90 )
+    echo "$diag"
+    # GitHub shows ::error:: text as an annotation, which is readable through the API when the raw log is not
+    [ -n "$GITHUB_ACTIONS" ] && echo "::error title=k8s smoke failed::$(printf '%s' "$diag" | sed -e 's/%/%25/g' | awk 'BEGIN{ORS="%0A"}{print}' | cut -c1-9000)"
   fi
   kill $PF1 $PF2 2>/dev/null || true
   [ -n "$KEEP" ] || kind delete cluster --name $NAME >/dev/null 2>&1 || true
@@ -24,20 +28,29 @@ cleanup() {
 }
 trap cleanup EXIT
 
+STAGE=build; stage "building images"
 docker build -q -t atlas-api:dev . >/dev/null
 docker build -q -t atlas-web:dev frontend >/dev/null
+STAGE=cluster; stage "creating the kind cluster"
 kind create cluster --name $NAME --config k8s/kind-config.yaml --wait 120s
 kind load docker-image atlas-api:dev atlas-web:dev --name $NAME
+STAGE=deploy; stage "applying manifests"
 kubectl apply -k k8s/base
 kubectl kustomize --load-restrictor=LoadRestrictionsNone k8s/observability | kubectl apply -f -
+STAGE=rollout-qdrant; stage "waiting for qdrant"
 $K rollout status statefulset/qdrant --timeout=300s
-$K rollout status deploy/redis deploy/prometheus --timeout=300s
+STAGE=rollout-redis-prometheus; stage "waiting for redis and prometheus"
+$K rollout status deploy/redis --timeout=300s
+$K rollout status deploy/prometheus --timeout=300s
+STAGE=rollout-api; stage "waiting for the api"
 $K rollout status deploy/api --timeout=600s     # includes the first-time model download
+STAGE=rollout-web; stage "waiting for web"
 $K rollout status deploy/web --timeout=300s
 echo "rollouts complete"
 
 $K port-forward svc/web 3101:80 >/dev/null 2>&1 & PF1=$!
 $K port-forward svc/prometheus 9191:9090 >/dev/null 2>&1 & PF2=$!
+STAGE=checks; stage "checking"
 sleep 5
 curl -fsS http://127.0.0.1:3101/ >/dev/null && echo "web through the Service: ok"
 curl -fsS http://127.0.0.1:3101/api/health | $PY -c "import sys,json; d=json.load(sys.stdin); assert d['status']=='ok', d; print('API through web -> api Service:', d['status'], '| entries:', d['indexed_entries'])"
