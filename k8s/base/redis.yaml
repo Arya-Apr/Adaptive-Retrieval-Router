@@ -9,6 +9,9 @@ spec:
   template:
     metadata: {labels: {app: redis}}
     spec:
+      # Run as the image's own non-root user directly: its entrypoint otherwise tries to drop privileges itself (setpriv), which fails once
+      # capabilities are dropped, and the pod crash-loops (found in CI).
+      securityContext: {runAsNonRoot: true, runAsUser: 999, runAsGroup: 999}
       containers:
         - name: redis
           image: redis:7-alpine
